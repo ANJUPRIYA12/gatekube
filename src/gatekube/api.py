@@ -57,6 +57,9 @@ def create_app(search_fn: SearchFn | None = None, load_models: bool = True) -> F
 
     app = FastAPI(title="gatekube", lifespan=lifespan)
     app.state.gk = state
+    from gatekube.observability import instrument
+
+    instrument(app)
 
     @app.get("/healthz")
     def healthz() -> dict:
