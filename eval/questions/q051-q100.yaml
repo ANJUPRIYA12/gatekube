@@ -316,3 +316,161 @@
   wrong_version_facts: []
   evidence: "Third-party tool. grep -i 'istio' over v1.36 concepts/tasks/setup: 4 hits (ingress controller list, addons, a service-mesh link), none about sidecar injection; 'sidecar.?injection|istio-injection': 0 hits. Top search hit (admission-webhooks-good-practices) only discusses generic webhook sidecar injection idempotency, not Istio's namespace setting."
   check: self-checked
+
+# ---------------------------------------------------------------- batch q071-q080
+- id: q071
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "If I change a DaemonSet's pod template, do the pods get replaced automatically? What are the update strategy options and the default?"
+  expected:
+    - {page_path: tasks/manage-daemon/update-daemon-set.md, anchor: daemonset-update-strategy}
+  answer_facts:
+    - "Two strategies: OnDelete (new pods only after you manually delete old ones) and RollingUpdate"
+    - "RollingUpdate is the default; old pods are killed and new ones created automatically, at most one DaemonSet pod per node during the update"
+  wrong_version_facts: []
+  evidence: |
+    * `OnDelete`: With `OnDelete` update strategy, after you update a DaemonSet template, new
+    DaemonSet pods will *only* be created when you manually delete old DaemonSet
+    * `RollingUpdate`: This is the default update strategy.
+    will be created automatically, in a controlled fashion. At most one pod of
+    the DaemonSet will be running on each node during the whole update process.
+  check: self-checked
+
+- id: q072
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "I'm writing a kubectl plugin that should run as `kubectl foo bar baz`. What do I name the executable, and how does kubectl pick it when extra args are passed?"
+  expected:
+    - {page_path: tasks/extend-kubectl/kubectl-plugins.md, anchor: naming-a-plugin}
+  answer_facts:
+    - "Name it kubectl-foo-bar-baz (sub-commands separated by dashes) and put it on your PATH"
+    - "kubectl looks for the longest matching plugin name first, then passes remaining args and flags to the plugin"
+  wrong_version_facts: []
+  evidence: |
+    For example, a plugin that wishes to be invoked whenever the command `kubectl foo bar baz` is invoked by the user, would have the filename of `kubectl-foo-bar-baz`.
+    If you run `kubectl foo bar baz arg1 --flag=value arg2`, kubectl's plugin mechanism will first try to find the plugin with the longest possible name, which in this case
+    Upon having found a plugin with this name, kubectl then invokes that plugin, passing all args and flags after the plugin's name as arguments to the plugin process.
+  check: self-checked
+
+- id: q073
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "What patch type does kubectl patch use if I don't pass --type, and what happens to a list like containers with a JSON merge patch?"
+  expected:
+    - {page_path: tasks/manage-kubernetes-objects/update-api-object-kubectl-patch.md, anchor: use-a-json-merge-patch-to-update-a-deployment}
+  answer_facts:
+    - "The default --type is strategic (strategic merge patch)"
+    - "With a JSON merge patch you must specify the entire new list; it completely replaces the existing list"
+  wrong_version_facts: []
+  evidence: |
+    With a JSON merge patch, if you
+    want to update a list, you have to specify the entire new list. And the new list completely
+    replaces the existing list.
+    The default value for the `type` parameter is `strategic`. So in the preceding exercise, you
+  check: self-checked
+
+- id: q074
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "kubectl exec fails because my distroless image has no shell. How can I get a shell next to the running container to debug it?"
+  expected:
+    - {page_path: tasks/debug/debug-application/debug-running-pod.md, anchor: ephemeral-container-example}
+  answer_facts:
+    - "Use kubectl debug to add an ephemeral container, e.g. kubectl debug -it <pod> --image=busybox:1.28 --target=<container>"
+    - "--target shares the process namespace of the target container and must be supported by the container runtime"
+  wrong_version_facts: []
+  evidence: |
+    You can use the `kubectl debug` command to add ephemeral containers to a
+    kubectl debug -it ephemeral-demo --image=busybox:1.28 --target=ephemeral-demo
+    This command adds a new busybox container and attaches to it. The `--target`
+    parameter targets the process namespace of another container.
+    Note: The `--target` parameter must be supported by the Container Runtime.
+  check: self-checked
+
+- id: q075
+  split: holdout
+  kind: version_diff
+  version: v1.37
+  question: "On 1.37 with kube-proxy in nftables mode, can I reach a NodePort service via localhost? What do I need to enable?"
+  expected:
+    - {page_path: concepts/services-networking/service.md, anchor: type-nodeport}
+  answer_facts:
+    - "In v1.37 localhost NodePorts in nftables mode are alpha; the KubeProxyNFTablesLocalhostNodePorts feature gate is disabled by default and must be enabled"
+    - "--nodeport-addresses must explicitly include localhost (just 'all' is not enough)"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [alpha] (feature gate KubeProxyNFTablesLocalhostNodePorts, disabled by default)
+    - When using `nftables` mode, NodePort Services will be available on localhost when the
+    `KubeProxyNFTablesLocalhostNodePorts` feature gate is enabled, and
+    `--nodeport-addresses` is set to a value that explicitly includes `localhost`.
+    (Setting it to just `all` will _not_ enable localhost NodePort Services.)
+  check: self-checked
+
+- id: q076
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is cgroup v2 Memory QoS turned on by default for our 1.36 nodes?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-qos.md, anchor: memory-qos-with-cgroup-v2}
+  answer_facts:
+    - "No: in v1.36 Memory QoS is alpha (since v1.22) and the MemoryQoS feature gate is disabled by default"
+    - "It is a separate opt-in feature; disabling it does not change how Pods are classified into QoS classes"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.37 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.22 [alpha] (feature gate MemoryQoS, disabled by default)
+    settings to apply, but it is a separate opt-in feature. Disabling Memory QoS
+    does not change how Pods are classified.
+  check: self-checked
+
+- id: q077
+  split: holdout
+  kind: unanswerable
+  version: v1.38
+  question: "Is the StatefulSet Recreate update strategy going GA in Kubernetes 1.39?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Future release. v1.38 docs only say Recreate is beta (enabled by default); no roadmap. grep -E '1\\.39' over v1.38 concepts/tasks/setup: 0 hits. Top search hits: statefulset recreate/rolling-updates/update-strategies, which state the v1.38 stage only."
+  check: self-checked
+
+- id: q078
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "Which Helm chart and values should I use to install prometheus-adapter so the HPA can scale on custom metrics?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: HPA custom metrics APIs are documented, but no adapter install. grep -i 'prometheus-adapter' over v1.37 concepts/tasks/setup: 0 hits; 'helm (chart|install)': 4 hits, none about metrics adapters. Top search hit: HPA walkthrough 'autoscaling on multiple metrics and custom metrics'."
+  check: self-checked
+
+- id: q079
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "How do I set a Karpenter NodePool's consolidationPolicy so it consolidates underutilized GPU nodes?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: node-autoscaling mentions Karpenter and generic consolidation, but says details depend on the autoscaler's configuration. grep -E 'WhenEmptyOrUnderutilized|consolidationPolicy' over v1.38 concepts/tasks/setup: 0 hits. Top search hits: node-autoscaling autoscaler-implementations and consolidation."
+  check: self-checked
+
+- id: q080
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "Which AWS EC2 instance type should I use for NVIDIA GPU worker nodes?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Cloud-product advice. grep -iE 'instance.type' over v1.36 concepts/tasks/setup: 2 hits, both EBS volume limits in storage-limits; '\\bEC2\\b': 2 unrelated hits. Top search hits: scheduling-gpus sections (device plugins, node labeller), which name no instance types."
+  check: self-checked
