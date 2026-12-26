@@ -1,0 +1,12 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: gatekube
+      POSTGRES_PASSWORD: gatekube
+      POSTGRES_DB: gatekube
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gatekube"]
+      interval: 2s
+      retries: 30
