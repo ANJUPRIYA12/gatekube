@@ -1,0 +1,58 @@
+{
+  "versions": {
+    "v1.38": {
+      "commit": "0efa660f0f281d34ef268eb54c2d8bd5d333a4dd",
+      "sections": 4429,
+      "pages": 424,
+      "new_texts": 0,
+      "reused_texts": 4429,
+      "refs_added": 0,
+      "refs_removed": 0
+    },
+    "v1.37": {
+      "commit": "d443828423edf828d2ce50f05c2d394357c99bf9",
+      "sections": 4205,
+      "pages": 414,
+      "new_texts": 0,
+      "reused_texts": 4205,
+      "refs_added": 0,
+      "refs_removed": 0
+    },
+    "v1.36": {
+      "commit": "48085192be509fff40d1372c2e228e221af55448",
+      "sections": 4050,
+      "pages": 397,
+      "new_texts": 0,
+      "reused_texts": 4050,
+      "refs_added": 0,
+      "refs_removed": 0
+    }
+  },
+  "orphans_pruned": 0,
+  "embedded_now": 0,
+  "sync_seconds": 8.23,
+  "embed_seconds": 0.0,
+  "totals": {
+    "per_version": {
+      "v1.38": {
+        "refs": 4429,
+        "distinct_texts": 4429
+      },
+      "v1.37": {
+        "refs": 4205,
+        "distinct_texts": 4205
+      },
+      "v1.36": {
+        "refs": 4050,
+        "distinct_texts": 4050
+      }
+    },
+    "stored_texts": 5220,
+    "embedded_texts": 5220
+  },
+  "stored_texts_vs_refs": "5220 / 12684",
+  "measured_at": "2026-12-26T16:39:14Z",
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "machine": "x86_64",
+  "cpus": 4
+}

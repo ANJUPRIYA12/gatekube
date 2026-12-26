@@ -48,7 +48,7 @@ addopts = "-m 'not integration and not models'"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["*.md", "data"]
+extend-exclude = ["*.md", "data", ".claude"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]

@@ -43,3 +43,6 @@ node_modules/
 
 # Private working log (kept local)
 personalreport.md
+
+# Agent worktrees / local Claude state
+.claude/

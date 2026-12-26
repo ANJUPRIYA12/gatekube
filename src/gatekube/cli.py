@@ -72,5 +72,58 @@ def search_cmd(query: str, version: str = "v1.38", mode: str = "hybrid_rerank") 
         typer.echo(f"{h.score:8.4f}  {h.section.url}")
 
 
+@app.command("eval-retrieval")
+def eval_retrieval(
+    questions: Path = Path("eval/questions"),
+    ids: str = typer.Option("q001-q050", help="range like q001-q050, or comma list"),
+    out: Path = Path("eval/results"),
+) -> None:
+    """Compare keyword / vector / hybrid / hybrid_rerank by hit@5 on the questions."""
+    from gatekube.eval.questions import load_questions
+    from gatekube.eval.retrieval import git_sha, run, to_markdown
+    from gatekube.ingest.sources import load_sources
+    from gatekube.models.loader import get_embedder, get_reranker
+    from gatekube.search.retrieve import MODES
+
+    s = get_settings()
+    qs = [q for q in load_questions(questions) if _id_selected(q["id"], ids)]
+    qs = [q for q in qs if q["kind"] != "unanswerable"]
+    if not qs:
+        raise typer.Exit("no answerable questions selected")
+    res = run(_store(), get_embedder(), get_reranker(), qs, MODES, s)
+    checks = sorted({q.get("check", "unknown") for q in qs})
+    res.update(
+        kind="retrieval",
+        measured_at=_now(),
+        git_sha=git_sha(),
+        llm="none",
+        corpus={v: src.commit for v, src in load_sources(s.sources_file).items()},
+        n_questions=len(qs),
+        ids=ids,
+        question_check=",".join(checks),
+        embed_model=s.embed_model,
+        rerank_model=s.rerank_model,
+        machine=f"{platform.machine()}, {__import__('os').cpu_count()} CPUs, "
+        "cloud dev container (not the 512 MB target)",
+        notes="hit@5 = share of questions with an expected (page, anchor) in the top 5",
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    stem = out / f"retrieval-{res['measured_at'][:10]}"
+    stem.with_suffix(".json").write_text(json.dumps(res, indent=2) + "\n")
+    stem.with_suffix(".md").write_text(to_markdown(res))
+    typer.echo(to_markdown(res))
+
+
+def _id_selected(qid: str, spec: str) -> bool:
+    for part in spec.split(","):
+        if "-" in part:
+            lo, hi = part.split("-")
+            if lo <= qid <= hi:
+                return True
+        elif qid == part:
+            return True
+    return False
+
+
 if __name__ == "__main__":
     app()
