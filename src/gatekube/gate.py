@@ -294,3 +294,44 @@ def select_gate_questions(questions: list[dict], config: dict) -> list[str]:
             raise ValueError(f"need {n} dev questions of kind {kind}, only {len(pool)} exist")
         chosen += pool[:n]
     return sorted(chosen)
+
+
+# --- promoting a result to the live baseline ---------------------------------------------
+
+
+class PromotionError(ValueError):
+    pass
+
+
+def promote(result: dict, branch: str, head_sha: str, dest_dir: Path, now: str) -> Path:
+    """Copy a REAL result measured on main to eval/baselines/live-<kind>.json.
+
+    Refuses fake/recorded runs, test fixtures, results from another commit, and any branch
+    other than main: the baseline is what is live, and only main is deployed.
+    """
+    kind = result.get("kind")
+    if kind not in KINDS:
+        raise PromotionError(f"kind {kind!r} cannot be a gate baseline (use one of {KINDS})")
+    llm = result.get("llm")
+    want = "none" if kind == "retrieval" else "groq"
+    if llm != want:
+        raise PromotionError(
+            f"llm={llm!r}: only real results (llm={want!r}) can be a baseline; "
+            "fake/recorded replies are never quality results"
+        )
+    if "FIXTURE" in str(result.get("notes", "")).upper():
+        raise PromotionError("this is a test fixture, not a measurement")
+    if branch != "main":
+        raise PromotionError(f"baselines are promoted only from main (current: {branch!r})")
+    sha = str(result.get("git_sha") or "")
+    if not sha or not head_sha or not (head_sha.startswith(sha) or sha.startswith(head_sha)):
+        raise PromotionError(
+            f"result was measured at commit {sha!r}, but main is at {head_sha!r}; "
+            "re-run the eval on the current main commit"
+        )
+    data = dict(result)
+    data["promoted"] = {"at": now, "from_branch": branch}
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    out = dest_dir / f"live-{kind}.json"
+    out.write_text(json.dumps(data, indent=2) + "\n")
+    return out

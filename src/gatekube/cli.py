@@ -232,5 +232,29 @@ def budget_charge(
     typer.echo(f"charged {used} calls; today {led['date']} total {led['calls']}")
 
 
+@app.command("promote-baseline")
+def promote_baseline(
+    result: Annotated[Path, typer.Argument(help="a real result JSON measured on main")],
+    dest: Annotated[Path, typer.Option()] = Path("eval/baselines"),
+) -> None:
+    """Make a real result from main the live baseline (eval/baselines/live-<kind>.json)."""
+    import os
+    import subprocess
+
+    from gatekube.gate import PromotionError, load_result, promote
+
+    def git(*a: str) -> str:
+        cmd = ["git", *a]
+        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S603
+
+    branch = os.environ.get("GITHUB_REF_NAME") or git("rev-parse", "--abbrev-ref", "HEAD")
+    try:
+        out = promote(load_result(result), branch, git("rev-parse", "HEAD"), dest, _now())
+    except PromotionError as e:
+        typer.echo(f"refused: {e}", err=True)
+        raise typer.Exit(1) from e
+    typer.echo(f"promoted {result} -> {out}; commit it on main with the result file")
+
+
 if __name__ == "__main__":
     app()
