@@ -237,3 +237,261 @@
 
     This technique is also known as _rootless mode_.
   check: self-checked
+
+# ---- batch 2: q011-q020 ----
+- id: q011
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "I want to find PVCs nobody has used for 30 days. Does Kubernetes mark unused PVCs with a condition, and is that on by default?"
+  expected:
+    - {page_path: concepts/storage/persistent-volumes.md, anchor: unused-pvc-tracking}
+  answer_facts:
+    - "Unused PVC tracking is alpha in v1.36 (feature gate PersistentVolumeClaimUnusedSinceTime, disabled by default)."
+    - "When enabled, the PVC protection controller adds an Unused condition; status True (reason NoPodsUsingPVC) means no non-terminal Pod references the PVC."
+    - "The condition's lastTransitionTime can be used to find PVCs unused for a long time (e.g. more than 30 days)."
+  wrong_version_facts:
+    - "Unused PVC tracking is beta and enabled by default (Kubernetes v1.37 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.36 [alpha] (feature gate PersistentVolumeClaimUnusedSinceTime, disabled by default)
+
+    When enabled, the PVC protection controller adds an `Unused`
+    condition to each
+    PersistentVolumeClaim to indicate whether it is currently referenced by any
+    non-terminal Pod.
+
+    `Unused` with status `"True"` (reason `NoPodsUsingPVC`)
+    : No non-terminal Pod references this PVC. The `lastTransitionTime` records when
+      the PVC became unused.
+
+    For example, to find all PVCs that have been
+    unused for more than 30 days, you could query for PVCs where the `Unused`
+    condition has `status: "True"` and `lastTransitionTime` is older than 30 days.
+  check: self-checked
+
+- id: q012
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I used ReadWriteOnce but two pods on the same node can still write to the volume. Which access mode guarantees only one pod in the whole cluster can use it?"
+  expected:
+    - {page_path: concepts/storage/persistent-volumes.md, anchor: access-modes}
+  answer_facts:
+    - "ReadWriteOnce means mountable read-write by a single node, and still allows multiple pods on that same node to access it."
+    - "ReadWriteOncePod (RWOP) means the volume can be mounted read-write by a single Pod across the whole cluster."
+    - "ReadWriteOncePod is only supported for CSI volumes."
+  wrong_version_facts: []
+  evidence: |
+    `ReadWriteOnce`
+    : the volume can be mounted as read-write by a single node. ReadWriteOnce access
+      mode still can allow multiple pods to access (read from or write to) that volume when the pods are
+      running on the same node. For single pod access, please see ReadWriteOncePod.
+
+    `ReadWriteOncePod`
+    : FEATURE STATE: Kubernetes v1.29 [stable]
+      the volume can be mounted as read-write by a single Pod. Use ReadWriteOncePod
+      access mode if you want to ensure that only one pod across the whole cluster can
+      read that PVC or write to it.
+
+    Note: The `ReadWriteOncePod` access mode is only supported for
+    CSI volumes and Kubernetes version
+    1.22+.
+  check: self-checked
+
+- id: q013
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "How can I mount the CA certificates from ClusterTrustBundle objects into my pod as a file, and do I need to turn on any feature gates for it?"
+  expected:
+    - {page_path: concepts/storage/projected-volumes.md, anchor: clustertrustbundle}
+  answer_facts:
+    - "Use a clusterTrustBundle projected volume source; it writes the bundles' certificates into an auto-updating file at `path`."
+    - "In v1.37 the clusterTrustBundle projection is stable (feature gate ClusterTrustBundleProjection, enabled by default), so no gate needs enabling."
+    - "Bundles are selected by name or by signerName (optionally with labelSelector)."
+  wrong_version_facts:
+    - "ClusterTrustBundle projection is beta and disabled by default (Kubernetes v1.33 [beta])."
+    - "You must enable the ClusterTrustBundle feature gate and --runtime-config=certificates.k8s.io/v1beta1/clustertrustbundles=true"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [stable] (feature gate ClusterTrustBundleProjection, enabled by default)
+
+    The `clusterTrustBundle` projected volume source injects the contents of one or more
+    ClusterTrustBundle
+    objects as an automatically-updating file in the container filesystem.
+
+    ClusterTrustBundles can be selected either by name
+    or by signer name.
+  check: self-checked
+
+- id: q014
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "We almost lost a database because deleting its PVC also deleted the dynamically provisioned volume. Why does that happen and how do I stop it?"
+  expected:
+    - {page_path: tasks/administer-cluster/change-pv-reclaim-policy.md, anchor: why-change-reclaim-policy-of-a-persistentvolume}
+    - {page_path: tasks/administer-cluster/change-pv-reclaim-policy.md, anchor: changing-the-reclaim-policy-of-a-persistentvolume}
+  answer_facts:
+    - "Dynamically provisioned PersistentVolumes default to the Delete reclaim policy, so the volume is deleted when its PVC is deleted."
+    - "With the Retain policy the PV is not deleted; it moves to the Released phase and its data can be recovered manually."
+    - "Change it with kubectl patch pv <your-pv-name> -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'."
+  wrong_version_facts: []
+  evidence: |
+    For dynamically provisioned PersistentVolumes,
+    the default reclaim policy is "Delete". This means that a dynamically provisioned
+    volume is automatically deleted when a user deletes the corresponding
+    PersistentVolumeClaim.
+
+    With the "Retain" policy, if a user deletes a PersistentVolumeClaim,
+    the corresponding PersistentVolume will not be deleted. Instead, it is moved to the
+    Released phase, where all of its data can be manually recovered.
+
+    kubectl patch pv <your-pv-name> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+  check: self-checked
+
+- id: q015
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Two StorageClasses in my cluster are both annotated as default. Which one does a new PVC without storageClassName get?"
+  expected:
+    - {page_path: concepts/storage/storage-classes.md, anchor: default-storageclass}
+  answer_facts:
+    - "When a PVC does not specify storageClassName, the default StorageClass is used."
+    - "If more than one StorageClass has storageclass.kubernetes.io/is-default-class set to true, Kubernetes uses the most recently created default StorageClass."
+    - "You should try to have only one default StorageClass; multiple defaults are allowed for seamless migration."
+  wrong_version_facts: []
+  evidence: |
+    When a PVC does not specify a `storageClassName`, the default StorageClass is
+    used.
+
+    If you set the
+    `storageclass.kubernetes.io/is-default-class`
+    annotation to true on more than one StorageClass in your cluster, and you then
+    create a PersistentVolumeClaim with no `storageClassName` set, Kubernetes
+    uses the most recently created default StorageClass.
+
+    Note: You should try to only have one StorageClass in your cluster that is
+    marked as the default. The reason that Kubernetes allows you to have
+    multiple default StorageClasses is to allow for seamless migration.
+  check: self-checked
+
+- id: q016
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I need per-pod scratch space like emptyDir, but with a fixed size from a storage class (possibly network storage), and it should be cleaned up with the pod. What should I use?"
+  expected:
+    - {page_path: concepts/storage/ephemeral-volumes.md, anchor: generic-ephemeral-volumes}
+    - {page_path: concepts/storage/ephemeral-volumes.md, anchor: lifecycle-and-persistentvolumeclaim}
+  answer_facts:
+    - "Use a generic ephemeral volume (`ephemeral.volumeClaimTemplate` in the Pod's volumes); storage can be local or network-attached and can have a fixed size."
+    - "The ephemeral volume controller creates a PVC in the Pod's namespace and ensures it is deleted when the Pod is deleted."
+  wrong_version_facts: []
+  evidence: |
+    Generic ephemeral volumes are similar to `emptyDir` volumes in the
+    sense that they provide a per-pod directory for scratch data that is
+    usually empty after provisioning.
+
+    - Storage can be local or network-attached.
+    - Volumes can have a fixed size that Pods are not able to exceed.
+
+    ephemeral:
+            volumeClaimTemplate:
+
+    When such a Pod gets
+    created, the ephemeral volume controller then creates an actual PersistentVolumeClaim
+    object in the same namespace as the Pod and ensures that the PersistentVolumeClaim
+    gets deleted when the Pod gets deleted.
+  check: self-checked
+
+- id: q017
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Can I put a 5 MB config file into a ConfigMap? What's the size limit?"
+  expected:
+    - {page_path: concepts/configuration/configmap.md, anchor: motivation}
+  answer_facts:
+    - "The data stored in a ConfigMap cannot exceed 1 MiB, so a 5 MB file does not fit."
+    - "For larger settings, consider mounting a volume or using a separate database or file service."
+  wrong_version_facts: []
+  evidence: |
+    Note: A ConfigMap is not designed to hold large chunks of data. The data stored in a
+    ConfigMap cannot exceed 1 MiB. If you need to store settings that are
+    larger than this limit, you may want to consider mounting a volume or use a
+    separate database or file service.
+  check: self-checked
+
+- id: q018
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Are Kubernetes Secrets encrypted by default? Who can actually read them?"
+  expected:
+    - {page_path: concepts/configuration/secret.md, anchor: ""}
+  answer_facts:
+    - "By default Secrets are stored unencrypted in the API server's data store (etcd)."
+    - "Anyone with API access or etcd access can retrieve them, and anyone who can create a Pod in a namespace can read any Secret in that namespace."
+    - "Recommended steps include enabling encryption at rest and least-privilege RBAC for Secrets."
+  wrong_version_facts: []
+  evidence: |
+    Caution: Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store
+    (etcd). Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.
+    Additionally, anyone who is authorized to create a Pod in a namespace can use that access to read
+    any Secret in that namespace; this includes indirect access such as the ability to create a
+    Deployment.
+
+    1. Enable Encryption at Rest for Secrets.
+    1. Enable or configure RBAC rules with
+       least-privilege access to Secrets.
+  check: self-checked
+
+- id: q019
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I never set imagePullPolicy. Will the kubelet re-pull my image every time if I use the :latest tag versus a version tag like v1.2?"
+  expected:
+    - {page_path: concepts/containers/images.md, anchor: image-pull-policy}
+  answer_facts:
+    - "If imagePullPolicy is omitted and the tag is :latest (or no tag is given), it is set to Always."
+    - "If imagePullPolicy is omitted and the tag is not :latest, it is set to IfNotPresent."
+    - "The value is set when the object is first created and is not updated if the tag later changes."
+  wrong_version_facts: []
+  evidence: |
+    - if you omit the `imagePullPolicy` field, and the tag for the container image is
+      `:latest`, `imagePullPolicy` is automatically set to `Always`.
+    - if you omit the `imagePullPolicy` field, and you don't specify the tag for the
+      container image, `imagePullPolicy` is automatically set to `Always`.
+    - if you omit the `imagePullPolicy` field, and you specify a tag for the container
+      image that isn't `:latest`, the `imagePullPolicy` is automatically set to
+      `IfNotPresent`.
+
+    Note: The value of `imagePullPolicy` of the container is always set when the object is
+    first _created_, and is not updated if the image's tag or digest later changes.
+  check: self-checked
+
+- id: q020
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My preStop hook takes 55 seconds and the container gets killed before it shuts down cleanly. Does the grace period include the hook time?"
+  expected:
+    - {page_path: concepts/containers/container-lifecycle-hooks.md, anchor: hook-handler-execution}
+  answer_facts:
+    - "The PreStop hook must complete before the TERM signal is sent to the container."
+    - "terminationGracePeriodSeconds covers the total time for the PreStop hook plus the container stopping normally."
+    - "If the hook plus normal stop exceed the grace period (e.g. 55+10 > 60), the container is killed before it can stop normally."
+  wrong_version_facts: []
+  evidence: |
+    `PreStop` hooks are not executed asynchronously from the signal to stop the Container; the hook must
+    complete its execution before the TERM signal can be sent.
+
+    This grace period applies to the total time it takes for
+    both the `PreStop` hook to execute and for the Container to stop normally. If, for example,
+    `terminationGracePeriodSeconds` is 60, and the hook takes 55 seconds to complete, and the Container
+    takes 10 seconds to stop normally after receiving the signal, then the Container will be killed
+    before it can stop normally, since `terminationGracePeriodSeconds` is less than the total time
+    (55+10) it takes for these two things to happen.
+  check: self-checked
