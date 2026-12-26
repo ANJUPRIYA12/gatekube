@@ -745,3 +745,248 @@
     automatically falls back to the standard unary RPCs for backward
     compatibility.
   check: self-checked
+
+# ---- batch 4: q031-q040 ----
+- id: q031
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "I want to see which pods would break under the restricted Pod Security Standard without actually rejecting them yet. What namespace labels do I use?"
+  expected:
+    - {page_path: concepts/security/pod-security-admission.md, anchor: pod-security-admission-labels-for-namespaces}
+  answer_facts:
+    - "Pod Security Admission has three modes: enforce (reject), audit (audit annotation, allowed) and warn (user-facing warning, allowed)."
+    - "Set the label pod-security.kubernetes.io/<MODE>: <LEVEL>, e.g. warn or audit with level restricted, to report violations without rejecting."
+    - "A namespace can configure any or all modes, with different levels per mode."
+  wrong_version_facts: []
+  evidence: |
+    **enforce** | Policy violations will cause the pod to be rejected.
+    **audit** | Policy violations will trigger the addition of an audit annotation to the event recorded in the audit log, but are otherwise allowed.
+    **warn** | Policy violations will trigger a user-facing warning, but are otherwise allowed.
+
+    A namespace can configure any or all modes, or even set a different level for different modes.
+
+    # MODE must be one of `enforce`, `audit`, or `warn`.
+    # LEVEL must be one of `privileged`, `baseline`, or `restricted`.
+    pod-security.kubernetes.io/<MODE>: <LEVEL>
+  check: self-checked
+
+- id: q032
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I gave our monitoring tool only list and watch on Secrets, not get. Can it still read secret values?"
+  expected:
+    - {page_path: concepts/security/rbac-good-practices.md, anchor: listing-secrets}
+  answer_facts:
+    - "Yes: list and watch access on Secrets also effectively reveal the Secret contents."
+    - "A List response (e.g. kubectl get secrets -A -o yaml) includes the contents of all Secrets."
+  wrong_version_facts: []
+  evidence: |
+    It is also important to note that `list` and `watch` access also effectively allow for users to reveal the Secret contents.
+    For example, when a List response is returned (for example, via `kubectl get secrets -A -o yaml`), the response
+    includes the contents of all Secrets.
+  check: self-checked
+
+- id: q033
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I didn't set serviceAccountName on my pod. Which service account does it run as and what permissions does that account have?"
+  expected:
+    - {page_path: concepts/security/service-accounts.md, anchor: default-service-accounts}
+  answer_facts:
+    - "Kubernetes assigns the namespace's `default` ServiceAccount to a Pod that doesn't specify one."
+    - "The default service account gets no permissions other than the default API discovery permissions granted to all authenticated principals (with RBAC enabled)."
+    - "Kubernetes automatically creates a `default` ServiceAccount in every namespace and replaces it if deleted."
+  wrong_version_facts: []
+  evidence: |
+    When you create a cluster, Kubernetes automatically creates a ServiceAccount
+    object named `default` for every namespace in your cluster. The `default`
+    service accounts in each namespace get no permissions by default other than the
+    default API discovery permissions
+    that Kubernetes grants to all authenticated principals if role-based access control (RBAC) is enabled.
+    If you delete the `default` ServiceAccount object in a namespace, the
+    control plane
+    replaces it with a new one.
+
+    If you deploy a Pod in a namespace, and you don't
+    manually assign a ServiceAccount to the Pod, Kubernetes
+    assigns the `default` ServiceAccount for that namespace to the Pod.
+  check: self-checked
+
+- id: q034
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Can I build a Kubernetes cluster where the control plane runs on Windows Server? Which Windows versions are supported for nodes?"
+  expected:
+    - {page_path: concepts/windows/intro.md, anchor: windows-nodes-in-kubernetes}
+  answer_facts:
+    - "No: you can only run the control plane on Linux; worker nodes can run Windows or Linux."
+    - "Windows nodes are supported on Windows Server 2022 or Windows Server 2025."
+    - "Kubernetes does not support Windows containers with Hyper-V isolation (process isolation only)."
+  wrong_version_facts: []
+  evidence: |
+    While you can only run the control plane on Linux,
+    you can deploy worker nodes running either Windows or Linux.
+
+    Windows nodes are
+    supported provided that the operating system is
+    Windows Server 2022 or Windows Server 2025.
+
+    Kubernetes does not support running Windows containers with
+    Hyper-V isolation.
+  check: self-checked
+
+- id: q035
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "In our mixed Linux/Windows cluster, Linux pods sometimes land on Windows nodes and fail. How do I keep each workload on the right OS?"
+  expected:
+    - {page_path: concepts/windows/user-guide.md, anchor: ensuring-os-specific-workloads-land-on-the-appropriate-container-host}
+  answer_facts:
+    - "Nodes carry the default label kubernetes.io/os = windows|linux; the best practice is a nodeSelector on it (e.g. \"kubernetes.io/os\": windows)."
+    - "Without a nodeSelector a Pod can be scheduled on any host, Windows or Linux."
+    - "Alternatively, taint Windows nodes (e.g. --register-with-taints='os=windows:NoSchedule') so only tolerating pods land there."
+  wrong_version_facts: []
+  evidence: |
+    * kubernetes.io/os = [windows|linux]
+
+    If a Pod specification does not specify a `nodeSelector` such as `"kubernetes.io/os": windows`,
+    it is possible the Pod can be scheduled on any host, Windows or Linux.
+
+    The best practice for Kubernetes 1.36 is to use a `nodeSelector`.
+
+    For example:  `--register-with-taints='os=windows:NoSchedule'`
+  check: self-checked
+
+- id: q036
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "How do I take a backup snapshot of etcd and check that the snapshot file is valid?"
+  expected:
+    - {page_path: tasks/administer-cluster/configure-upgrade-etcd.md, anchor: built-in-snapshot}
+  answer_facts:
+    - "Create a snapshot from a live member with `etcdctl snapshot save` (e.g. ETCDCTL_API=3 etcdctl --endpoints $ENDPOINT snapshot save snapshot.db)."
+    - "Verify it with `etcdutl --write-out=table snapshot status snapshot.db`; `etcdctl snapshot status` is deprecated."
+    - "Creating the snapshot does not affect the member's performance."
+  wrong_version_facts: []
+  evidence: |
+    A snapshot may either be created from a live
+    member with the `etcdctl snapshot save` command or by copying the
+    `member/snap/db` file from an etcd
+    data directory
+    that is not currently used by an etcd process. Creating the snapshot will
+    not affect the performance of the member.
+
+    ETCDCTL_API=3 etcdctl --endpoints $ENDPOINT snapshot save snapshot.db
+
+    etcdutl --write-out=table snapshot status snapshot.db
+
+    Note:    The usage of `etcdctl snapshot status` has been **deprecated** since etcd v3.5.x and is slated for removal from etcd v3.6.
+  check: self-checked
+
+- id: q037
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Our kubeadm cluster is almost a year old. How do I check when the control plane certificates expire, and will they be renewed automatically?"
+  expected:
+    - {page_path: tasks/administer-cluster/kubeadm/kubeadm-certs.md, anchor: check-certificate-expiration}
+    - {page_path: tasks/administer-cluster/kubeadm/kubeadm-certs.md, anchor: automatic-certificate-renewal}
+  answer_facts:
+    - "Run `kubeadm certs check-expiration` to see when certificates expire."
+    - "kubeadm renews all certificates during a control plane upgrade."
+    - "kubeadm cannot manage certificates signed by an external CA."
+  wrong_version_facts: []
+  evidence: |
+    Note: `kubeadm` cannot manage certificates signed by an external CA.
+
+    You can use the `check-expiration` subcommand to check when certificates expire:
+
+    kubeadm certs check-expiration
+
+    kubeadm renews all the certificates during control plane
+    upgrade.
+  check: self-checked
+
+- id: q038
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Do I need to enable a feature gate to use the CPU Manager on Windows nodes, and what else is required to get exclusive CPUs?"
+  expected:
+    - {page_path: tasks/administer-cluster/cpu-management-policies.md, anchor: windows-support}
+  answer_facts:
+    - "In v1.38 Windows CPU affinity is beta and the WindowsCPUAndMemoryAffinity feature gate is enabled by default."
+    - "The default CPU Manager policy is still none; configure the static policy to assign exclusive CPUs."
+    - "It requires CRI v1 with the WindowsCpuGroupAffinity field and containerd v2.3.5 or later."
+  wrong_version_facts:
+    - "WindowsCPUAndMemoryAffinity is alpha and disabled by default (Kubernetes v1.32 [alpha])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate WindowsCPUAndMemoryAffinity, enabled by default)
+
+    In Kubernetes v1.38 and later, the `WindowsCPUAndMemoryAffinity` feature gate is enabled by default.
+    The default CPU Manager policy is still set to `none`, so enabling the feature gate alone does not change
+    workload behavior. To assign exclusive CPUs to eligible containers, configure the
+    `static` policy.
+
+    Windows CPU affinity requires CRI v1 with the `WindowsCpuGroupAffinity` field and containerd v2.3.5
+    or later with its paired runhcs release.
+  check: self-checked
+
+- id: q039
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "I'd like the kubelet to give each pod its own X.509 client certificate via a projected volume. Is podCertificate available out of the box, or what must I enable?"
+  expected:
+    - {page_path: concepts/storage/projected-volumes.md, anchor: podcertificate}
+  answer_facts:
+    - "In v1.36 podCertificate projection is beta and disabled by default (feature gate PodCertificateRequest)."
+    - "You must enable the PodCertificateRequest feature gate and the kube-apiserver flag --runtime-config=certificates.k8s.io/v1beta1/podcertificaterequests=true."
+    - "The kubelet provisions a private key and X.509 certificate chain and refreshes them near expiration."
+  wrong_version_facts:
+    - "podCertificate projection is stable and enabled by default (Kubernetes v1.37 [stable])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate PodCertificateRequest, disabled by default)
+
+    Note: In Kubernetes 1.36, you must enable support for Pod
+    Certificates using the `PodCertificateRequest` feature gate
+    and the `--runtime-config=certificates.k8s.io/v1beta1/podcertificaterequests=true`
+    kube-apiserver flag.
+
+    The `podCertificate` projected volumes source securely provisions a private key
+    and X.509 certificate chain for pod to use as client or server credentials.
+    Kubelet will then handle refreshing the private key and certificate chain when
+    they get close to expiration.
+  check: self-checked
+
+- id: q040
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "Pods using a CSI volume get scheduled onto nodes where the CSI driver isn't installed yet. Can I stop that, and is the VolumeLimitScaling gate on by default?"
+  expected:
+    - {page_path: concepts/storage/storage-limits.md, anchor: preventing-pod-placement-without-csi-driver}
+  answer_facts:
+    - "In v1.37 VolumeLimitScaling is beta and enabled by default."
+    - "You must still opt in by setting spec.preventPodSchedulingIfMissing: true on the CSIDriver object; it defaults to false."
+  wrong_version_facts:
+    - "VolumeLimitScaling is alpha and disabled by default (Kubernetes v1.35 [alpha])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [beta] (feature gate VolumeLimitScaling, enabled by default)
+
+    The `VolumeLimitScaling`
+    feature gate
+    is enabled by default in Kubernetes v1.37.
+
+    However, preventing pod placement on nodes without a CSI driver requires explicit opt-in
+    via the `spec.preventPodSchedulingIfMissing` field of the `CSIDriver` object.
+
+    The `preventPodSchedulingIfMissing` field defaults to `false` and must be set to `true`
+    if you do not want pods to be scheduled on nodes without a CSI driver.
+  check: self-checked
