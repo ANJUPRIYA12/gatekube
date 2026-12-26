@@ -19,7 +19,7 @@ build/
 # Data and model caches (rebuilt from pinned sources)
 data/
 .cache/
-models/
+/models/
 *.onnx
 
 # LLM reply cache may hold prompts/replies; kept out of git
