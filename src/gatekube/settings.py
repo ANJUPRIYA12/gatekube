@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     rerank_candidates: int = 20
     top_n: int = 5
+    model_cache_dir: str = ".cache/models"
+    model_threads: int | None = None
+    data_dir: str = "data/raw"
+    sources_file: str = "config/sources.yaml"
 
     # LLM (Groq free tier). Key is optional: without it the fake client is used.
     groq_api_key: SecretStr | None = None

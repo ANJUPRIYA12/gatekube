@@ -30,8 +30,9 @@ def test_second_sync_is_noop(store):
 def test_changed_and_removed_sections(store):
     x, y = sec("v1.37", anchor="x", text="xx"), sec("v1.37", anchor="y", text="yy")
     store.sync_version("v1.37", [x, y])
-    store.sync_version("v1.38", [sec("v1.38", anchor="x", text="xx"),
-                                 sec("v1.38", anchor="y", text="yy")])
+    store.sync_version(
+        "v1.38", [sec("v1.38", anchor="x", text="xx"), sec("v1.38", anchor="y", text="yy")]
+    )
     stats = store.sync_version("v1.38", [sec("v1.38", anchor="y", text="yy changed")])
     assert stats.refs_removed == 2 and stats.refs_added == 1 and stats.new_texts == 1
     assert store.refs("v1.38") == {("concepts/p.md", "y", 0)}
@@ -48,8 +49,9 @@ def test_only_new_hashes_need_embedding(store):
     missing = store.hashes_missing_embeddings()
     assert len(missing) == 1
     store.set_embeddings([(missing[0][0], [0.1] * 384)])
-    store.sync_version("v1.38", [sec("v1.38", anchor="a", text="one"),
-                                 sec("v1.38", anchor="b", text="two")])
+    store.sync_version(
+        "v1.38", [sec("v1.38", anchor="a", text="one"), sec("v1.38", anchor="b", text="two")]
+    )
     missing = store.hashes_missing_embeddings()
     assert [t for _, t in missing] == ["two"]
 

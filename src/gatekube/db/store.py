@@ -24,8 +24,7 @@ class SyncStats:
 
 
 def _ref_row(s: Section, h: str) -> tuple:
-    return (s.version, s.page_path, s.anchor, s.part, s.page_title, list(s.heading_path),
-            s.url, h)
+    return (s.version, s.page_path, s.anchor, s.part, s.page_title, list(s.heading_path), s.url, h)
 
 
 class Store:
@@ -63,28 +62,40 @@ class Store:
             new = [(h, t) for h, t in texts.items() if h not in existing_hashes]
             if new:
                 cur.executemany(
-                    "INSERT INTO sections (hash, text) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-                    new)
+                    "INSERT INTO sections (hash, text) VALUES (%s, %s) ON CONFLICT DO NOTHING", new
+                )
 
             cur.execute(
                 "SELECT version, page_path, anchor, part, page_title, heading_path, url, hash "
-                "FROM section_refs WHERE version = %s", (version,))
-            current = {(r[1], r[2], r[3]): tuple(r[:5]) + (list(r[5]),) + tuple(r[6:])
-                       for r in cur.fetchall()}
+                "FROM section_refs WHERE version = %s",
+                (version,),
+            )
+            current = {
+                (r[1], r[2], r[3]): tuple(r[:5]) + (list(r[5]),) + tuple(r[6:])
+                for r in cur.fetchall()
+            }
 
             to_remove = [k for k, row in current.items() if desired.get(k) != row]
             to_add = [row for k, row in desired.items() if current.get(k) != row]
             if to_remove:
                 cur.executemany(
                     "DELETE FROM section_refs WHERE version = %s AND page_path = %s "
-                    "AND anchor = %s AND part = %s", [(version, *k) for k in to_remove])
+                    "AND anchor = %s AND part = %s",
+                    [(version, *k) for k in to_remove],
+                )
             if to_add:
                 cur.executemany(
                     "INSERT INTO section_refs (version, page_path, anchor, part, page_title, "
-                    "heading_path, url, hash) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)", to_add)
+                    "heading_path, url, hash) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                    to_add,
+                )
 
-        return SyncStats(new_texts=len(new), reused_texts=len(texts) - len(new),
-                         refs_added=len(to_add), refs_removed=len(to_remove))
+        return SyncStats(
+            new_texts=len(new),
+            reused_texts=len(texts) - len(new),
+            refs_added=len(to_add),
+            refs_removed=len(to_remove),
+        )
 
     def replace_page(self, version: str, page_path: str, sections: list[Section]) -> SyncStats:
         """Like sync_version but limited to one page (used by the update consumer)."""
@@ -103,49 +114,68 @@ class Store:
         import numpy as np
 
         with self.conn.transaction(), self.conn.cursor() as cur:
-            cur.executemany("UPDATE sections SET embedding = %s WHERE hash = %s",
-                            [(np.asarray(v, dtype=np.float32), h) for h, v in rows])
+            cur.executemany(
+                "UPDATE sections SET embedding = %s WHERE hash = %s",
+                [(np.asarray(v, dtype=np.float32), h) for h, v in rows],
+            )
 
     def prune_orphans(self) -> int:
         with self.conn.transaction(), self.conn.cursor() as cur:
-            cur.execute("DELETE FROM sections s WHERE NOT EXISTS "
-                        "(SELECT 1 FROM section_refs r WHERE r.hash = s.hash)")
+            cur.execute(
+                "DELETE FROM sections s WHERE NOT EXISTS "
+                "(SELECT 1 FROM section_refs r WHERE r.hash = s.hash)"
+            )
             return cur.rowcount
 
     # ---------- reads ----------
 
-    _COLS = ("r.version, r.page_path, r.page_title, r.heading_path, r.anchor, r.part, "
-             "s.text, r.url")
+    _COLS = "r.version, r.page_path, r.page_title, r.heading_path, r.anchor, r.part, s.text, r.url"
 
     @staticmethod
     def row_to_section(r) -> Section:
-        return Section(version=r[0], page_path=r[1], page_title=r[2],
-                       heading_path=tuple(r[3]), anchor=r[4], part=r[5], text=r[6], url=r[7])
+        return Section(
+            version=r[0],
+            page_path=r[1],
+            page_title=r[2],
+            heading_path=tuple(r[3]),
+            anchor=r[4],
+            part=r[5],
+            text=r[6],
+            url=r[7],
+        )
 
     def refs(self, version: str) -> set[tuple[str, str, int]]:
         with self.conn.cursor() as cur:
-            cur.execute("SELECT page_path, anchor, part FROM section_refs WHERE version = %s",
-                        (version,))
+            cur.execute(
+                "SELECT page_path, anchor, part FROM section_refs WHERE version = %s", (version,)
+            )
             return {tuple(r) for r in cur.fetchall()}
 
     def sections(self, version: str) -> list[Section]:
         with self.conn.cursor() as cur:
-            cur.execute(f"SELECT {self._COLS} FROM section_refs r JOIN sections s USING (hash) "
-                        "WHERE r.version = %s ORDER BY r.page_path, r.anchor, r.part",
-                        (version,))
+            cur.execute(
+                f"SELECT {self._COLS} FROM section_refs r JOIN sections s USING (hash) "
+                "WHERE r.version = %s ORDER BY r.page_path, r.anchor, r.part",
+                (version,),
+            )
             return [self.row_to_section(r) for r in cur.fetchall()]
 
     def section_by_ref(self, version: str, page_path: str, anchor: str) -> list[Section]:
         with self.conn.cursor() as cur:
-            cur.execute(f"SELECT {self._COLS} FROM section_refs r JOIN sections s USING (hash) "
-                        "WHERE r.version = %s AND r.page_path = %s AND r.anchor = %s "
-                        "ORDER BY r.part", (version, page_path, anchor))
+            cur.execute(
+                f"SELECT {self._COLS} FROM section_refs r JOIN sections s USING (hash) "
+                "WHERE r.version = %s AND r.page_path = %s AND r.anchor = %s "
+                "ORDER BY r.part",
+                (version, page_path, anchor),
+            )
             return [self.row_to_section(r) for r in cur.fetchall()]
 
     def counts(self) -> dict:
         with self.conn.cursor() as cur:
-            cur.execute("SELECT version, count(*), count(DISTINCT hash) FROM section_refs "
-                        "GROUP BY version ORDER BY version DESC")
+            cur.execute(
+                "SELECT version, count(*), count(DISTINCT hash) FROM section_refs "
+                "GROUP BY version ORDER BY version DESC"
+            )
             per = {r[0]: {"refs": r[1], "distinct_texts": r[2]} for r in cur.fetchall()}
             cur.execute("SELECT count(*), count(embedding) FROM sections")
             total, embedded = cur.fetchone()
