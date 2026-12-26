@@ -7,7 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from gatekube.db.store import Store
-from gatekube.ingest.corpus import version_sections
+from gatekube.ingest.corpus import page_filter, select_versions, version_sections
 from gatekube.ingest.sources import load_sources
 from gatekube.models.encoders import Embedder
 
@@ -23,12 +23,25 @@ def embed_missing(store: Store, embedder: Embedder, batch: int = 256) -> int:
         done += len(rows)
 
 
-def build_index(store: Store, embedder: Embedder, data_dir: Path, sources_file: str) -> dict:
+def build_index(
+    store: Store,
+    embedder: Embedder,
+    data_dir: Path,
+    sources_file: str,
+    versions: tuple[str, ...] = (),
+    page_globs: tuple[str, ...] = (),
+) -> dict:
+    """Index all versions, or only `versions` / pages matching `page_globs` (CI subset)."""
     report: dict = {"versions": {}}
+    if page_globs:
+        report["page_globs"] = list(page_globs)
+    keep = page_filter(page_globs)
+    sources = load_sources(sources_file)
     t0 = time.perf_counter()
-    for version, src in load_sources(sources_file).items():
+    for version in select_versions(sources, versions):
+        src = sources[version]
         vdir = data_dir / version
-        secs = version_sections(vdir, version)
+        secs = version_sections(vdir, version, keep)
         stats = store.sync_version(version, secs)
         report["versions"][version] = {
             "commit": src.commit,
