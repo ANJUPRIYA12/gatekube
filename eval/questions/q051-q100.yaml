@@ -632,3 +632,163 @@
   wrong_version_facts: []
   evidence: "Third-party tool. grep -i 'argo' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: configure-pod-configmap, automated-tasks-with-cron-jobs, cron-jobs sections; none mention sync waves."
   check: self-checked
+
+# ---------------------------------------------------------------- batch q091-q100
+- id: q091
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "What's the kubectl one-liner to autoscale a Deployment between 1 and 10 replicas targeting 50% average CPU?"
+  expected:
+    - {page_path: tasks/run-application/horizontal-pod-autoscale-walkthrough.md, anchor: create-horizontal-pod-autoscaler}
+  answer_facts:
+    - "kubectl autoscale deployment <name> --cpu=50% --min=1 --max=10"
+  wrong_version_facts: []
+  evidence: |
+    kubectl autoscale deployment php-apache --cpu=50% --min=1 --max=10
+    the number of replicas (by updating the Deployment) to maintain an average CPU utilization across all Pods of 50%.
+  check: self-checked
+
+- id: q092
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "We switched our CRD's storage version from v1beta1 to v1. How do we migrate existing objects and get v1beta1 out of status.storedVersions?"
+  expected:
+    - {page_path: tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning.md, anchor: upgrade-existing-objects-to-a-new-stored-version}
+  answer_facts:
+    - "Option 1: run a Storage Version Migration (a StorageVersionMigration resource); on success the old version is removed from status.storedVersions"
+    - "Option 2: rewrite all existing objects so they are stored as v1, then remove v1beta1 from status.storedVersions (e.g. kubectl patch with --subresource='status')"
+  wrong_version_facts: []
+  evidence: |
+    *Option 1:* Use Storage Version Migration
+    2. Once the migration succeeds, the old version will be removed from the CustomResourceDefinition `status.storedVersions` field.
+    *Option 2:* Manually upgrade the existing objects to a new stored version
+    3. Remove `v1beta1` from the CustomResourceDefinition `status.storedVersions` field.
+    kubectl patch customresourcedefinitions <CRD_Name> --subresource='status' --type='merge' -p '{"status":{"storedVersions":["v1"]}}'
+  check: self-checked
+
+- id: q093
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "What are the kubelet's default hard eviction thresholds on Linux, and if I override only memory.available do the others keep their defaults?"
+  expected:
+    - {page_path: concepts/scheduling-eviction/node-pressure-eviction.md, anchor: eviction-thresholds}
+  answer_facts:
+    - "Defaults: memory.available<100Mi, nodefs.available<10%, imagefs.available<15%, nodefs.inodesFree<5%, imagefs.inodesFree<5% (Linux)"
+    - "If you change any parameter, the others are not inherited and are set to zero, unless MergeDefaultEvictionSettings is true in the kubelet config"
+  wrong_version_facts: []
+  evidence: |
+    The kubelet has the following default hard eviction thresholds:
+    - `memory.available<100Mi` (Linux nodes)
+    - `nodefs.available<10%`
+    - `imagefs.available<15%`
+    These default values of hard eviction thresholds will only be set if none
+    of the parameters is changed. If you change the value of any parameter,
+    then the values of other parameters will not be inherited as the default
+    values and will be set to zero.
+    MergeDefaultEvictionSettings to true in the kubelet configuration file.
+  check: self-checked
+
+- id: q094
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Can I use kubectl port-forward for a UDP port? And can kubectl pick a free local port for me?"
+  expected:
+    - {page_path: tasks/access-application-cluster/port-forward-access-application-cluster.md, anchor: discussion}
+    - {page_path: tasks/access-application-cluster/port-forward-access-application-cluster.md, anchor: let-kubectl-choose-local-port}
+  answer_facts:
+    - "No UDP: kubectl port-forward is implemented for TCP ports only"
+    - "Yes: omit the local port, e.g. kubectl port-forward deployment/mongo :27017, and kubectl picks an unused local port"
+  wrong_version_facts: []
+  evidence: |
+    Note: `kubectl port-forward` is implemented for TCP ports only.
+    kubectl port-forward deployment/mongo :27017
+    The `kubectl` tool finds a local port number that is not in use
+  check: self-checked
+
+- id: q095
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "On 1.38, if I set CPU and memory in pod-level spec.resources, when is the Pod Guaranteed? Is pod-level resources still beta?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-qos.md, anchor: guaranteed}
+  answer_facts:
+    - "In v1.38 pod-level resources are stable (PodLevelResources feature gate enabled by default)"
+    - "The Pod needs a pod-level memory limit and request and a pod-level CPU limit and request, each greater than zero and equal"
+  wrong_version_facts:
+    - "v1.34 [beta]"
+    - "[beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate PodLevelResources, enabled by default)
+    * The Pod must have a Pod-level memory limit and memory request, both greater than zero, and their values must be equal.
+    * The Pod must have a Pod-level CPU limit and CPU request, both greater than zero, and their values must be equal.
+  check: self-checked
+
+- id: q096
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can a gRPC liveness probe talk TLS to my server on 1.38 without turning on a feature gate? Does it verify the certificate?"
+  expected:
+    - {page_path: concepts/workloads/pods/probes.md, anchor: grpc-probes}
+  answer_facts:
+    - "Yes: in v1.38 gRPC probe TLS is beta and the GRPCContainerProbeTLS feature gate is enabled by default; set mode: TLS"
+    - "The kubelet uses InsecureSkipVerify, so it does not verify the server certificate; default mode is Plaintext"
+  wrong_version_facts:
+    - "v1.37 [alpha]"
+    - "GRPCContainerProbeTLS, disabled by default"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate GRPCContainerProbeTLS, enabled by default)
+    You can configure a gRPC probe to connect over TLS by setting the `mode` field
+    to `TLS`. When `mode` is set to `TLS`, the kubelet uses TLS with
+    `InsecureSkipVerify` (it does not verify the server certificate). The default
+    `mode` is `Plaintext`.
+  check: self-checked
+
+- id: q097
+  split: holdout
+  kind: unanswerable
+  version: v1.37
+  question: "What's the p99 latency overhead of calling a Pod through its ClusterIP Service instead of the Pod IP directly?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Benchmark question. grep -iE 'p99|99th percentile' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: run-single-instance-stateful-application, cluster-ip-allocation, headless services; none give latency numbers."
+  check: self-checked
+
+- id: q098
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I install the NVIDIA GPU Operator with Helm?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: scheduling-gpus says to install vendor drivers and device plugins and links vendor docs, but has no GPU Operator steps. grep -iE 'gpu.operator' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: scheduling-gpus using-device-plugins and node-labeller."
+  check: self-checked
+
+- id: q099
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How much does a managed Kubernetes cluster on DigitalOcean cost per month?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product pricing. grep -iE 'digitalocean|digital ocean' over v1.36 concepts/tasks/setup: 3 hits, all kubeadm troubleshooting about droplet IP addresses, no pricing. Top search hits: etcd, cluster-large, setup overview."
+  check: self-checked
+
+- id: q100
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "For a 3-node homelab, should I use k3s or kubeadm?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Opinion question. grep -iE 'k3s|homelab' over v1.38 concepts/tasks/setup: 8 hits (addons note, K3s rootless mode in kubelet-in-userns), none compare k3s with kubeadm. Top search hits are kubeadm setup pages that do not recommend one over the other."
+  check: self-checked
