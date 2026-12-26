@@ -159,3 +159,160 @@
   wrong_version_facts: []
   evidence: "Kubernetes 1.40 does not exist at the pinned commits (newest is v1.38). grep -E '1\\.40' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: kubernetes-api API changes, workload-api, Job sections for v1.36."
   check: self-checked
+
+# ---------------------------------------------------------------- batch q061-q070
+- id: q061
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "A StatefulSet pod is stuck terminating on a dead node. What's the command to force delete it, and what's the risk?"
+  expected:
+    - {page_path: tasks/run-application/force-delete-stateful-set-pod.md, anchor: force-deletion}
+  answer_facts:
+    - "kubectl delete pods <pod> --grace-period=0 --force"
+    - "Force deletion does not wait for the kubelet; the name is freed so a replacement with the same identity can be created while the old Pod may still be running, violating at-most-one semantics"
+  wrong_version_facts: []
+  evidence: |
+    Force deletions **do not** wait for confirmation from the kubelet that the Pod has been terminated.
+    This would let the StatefulSet controller create a replacement
+    Pod with that same identity; this can lead to the duplication of a still-running Pod,
+    will violate the at most one semantics that StatefulSet is designed to guarantee.
+    kubectl delete pods <pod> --grace-period=0 --force
+  check: self-checked
+
+- id: q062
+  split: holdout
+  kind: ordinary
+  version: v1.38
+  question: "Why do my manual edits to /etc/hosts inside a container disappear, and why does the kubelet own that file anyway?"
+  expected:
+    - {page_path: tasks/network/customize-hosts-file-for-pods.md, anchor: why-does-kubelet-manage-the-hosts-file}
+  answer_facts:
+    - "The kubelet manages the hosts file so the container runtime cannot modify it after containers start"
+    - "Manual changes to the hosts file are lost when the container exits"
+  wrong_version_facts: []
+  evidence: |
+    `hosts` file for each container of the Pod to prevent the container runtime from
+    modifying the file after the containers have already been started.
+    If you make manual changes to the hosts file,
+    those changes are lost when the container exits.
+  check: self-checked
+
+- id: q063
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "I want an env var value to literally contain $(PROTOCOL) instead of being expanded. How do I escape it?"
+  expected:
+    - {page_path: tasks/inject-data-application/define-interdependent-environment-variables.md, anchor: define-an-environment-dependent-variable-for-a-container}
+  answer_facts:
+    - "Escape it with a double $: $$(VAR_NAME); escaped references are never expanded"
+    - "A variable referenced before it is defined (later in the env list) is left as a plain string"
+  wrong_version_facts: []
+  evidence: |
+    The `$(VAR_NAME)` syntax can be escaped with a double `$`, ie: `$$(VAR_NAME)`.
+    Escaped references are never expanded, regardless of whether the referenced variable
+    is defined or not.
+    Note that order matters in the `env` list. An environment variable is not considered
+    "defined" if it is specified further down the list.
+  check: self-checked
+
+- id: q064
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My password has $ and ! in it and kubectl create secret --from-literal mangles it. How should I pass it?"
+  expected:
+    - {page_path: tasks/configmap-secret/managing-secret-using-kubectl.md, anchor: use-raw-data}
+  answer_facts:
+    - "Wrap the value in single quotes so the shell does not interpret special characters like $, \\, *, = and !"
+  wrong_version_facts: []
+  evidence: |
+    --from-literal=password='S!B\*d$zDsb='
+    You must use single quotes `''` to escape special characters such as `$`, `\`,
+    `*`, `=`, and `!` in your strings. If you don't, your shell will interpret these
+    characters.
+  check: self-checked
+
+- id: q065
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "We're on 1.37. Can I set lifecycle.stopSignal: SIGUSR1 on a container without enabling any feature gate?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-termination.md, anchor: defining-custom-stop-signals}
+  answer_facts:
+    - "No: custom stop signals are alpha (since v1.33) and the ContainerStopSignals feature gate is disabled by default"
+    - "The Pod's spec.os.name must be set; Windows Pods only support SIGTERM and SIGKILL"
+  wrong_version_facts:
+    - "ContainerStopSignals, enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.33 [alpha] (feature gate ContainerStopSignals, disabled by default)
+    If the `ContainerStopSignals` feature gate is enabled, you can configure a custom stop signal
+    for your containers from the container Lifecycle. We require the Pod's `spec.os.name` field
+    For Pods scheduled to Windows nodes, we only support SIGTERM and SIGKILL as valid signals.
+  check: self-checked
+
+- id: q066
+  split: holdout
+  kind: version_diff
+  version: v1.36
+  question: "Is the per-HPA tolerance field under behavior.scaleUp GA on 1.36, and what's the default tolerance if I don't set it?"
+  expected:
+    - {page_path: concepts/workloads/autoscaling/horizontal-pod-autoscale.md, anchor: tolerance}
+  answer_facts:
+    - "In v1.36 configurable tolerance is beta (since v1.35), with the HPAConfigurableTolerance feature gate enabled by default; it is not GA"
+    - "If unset, the cluster-wide default tolerance of 10% applies (kube-controller-manager --horizontal-pod-autoscaler-tolerance)"
+  wrong_version_facts:
+    - "[stable]"
+    - "v1.37"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate HPAConfigurableTolerance, enabled by default)
+    If you don't set this field, the HPA applies the default cluster-wide tolerance of 10%. This
+    `--horizontal-pod-autoscaler-tolerance` command line argument. (You can't use the Kubernetes API
+  check: self-checked
+
+- id: q067
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "Which is faster at enforcing NetworkPolicy, Calico or Cilium? Are there any latency numbers?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: v1.38 has 'Use Calico/Cilium for NetworkPolicy' pages and addon listings, but no performance comparison. grep -i 'latency' over v1.38 concepts/tasks/setup returns no line mentioning Calico, Cilium or network-policy-provider; 'benchmark': 1 unrelated hit (node-problem-detector). Top search hits: declare-network-policy, addons, cilium/calico pages without numbers."
+  check: self-checked
+
+- id: q068
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "What uptime SLA does GKE Autopilot give for the Kubernetes control plane?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product question. grep -iE 'autopilot|\\bGKE\\b|\\bSLA\\b' over v1.37 concepts/tasks/setup: 11 hits, none about GKE Autopilot uptime (an image path, VPA 'autopilot' nickname, taint SLA-tier examples). Top search hits: compatibility-version, production control plane, leader migration."
+  check: self-checked
+
+- id: q069
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I make a kustomize secretGenerator pull the secret values from HashiCorp Vault?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: secretGenerator is documented (managing-secret-using-kustomize), but not Vault. grep -i 'vault' over v1.37 concepts/tasks/setup: 1 hit, a service-account token audience example, nothing about kustomize. Top search hits: managing-secret-using-kustomize sections, kustomization generating-resources."
+  check: self-checked
+
+- id: q070
+  split: holdout
+  kind: unanswerable
+  version: v1.36
+  question: "How do I turn on Istio automatic sidecar injection for a namespace?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -i 'istio' over v1.36 concepts/tasks/setup: 4 hits (ingress controller list, addons, a service-mesh link), none about sidecar injection; 'sidecar.?injection|istio-injection': 0 hits. Top search hit (admission-webhooks-good-practices) only discusses generic webhook sidecar injection idempotency, not Istio's namespace setting."
+  check: self-checked
