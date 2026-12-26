@@ -127,4 +127,4 @@ def get_llm_client(s: Settings, conn=None) -> LLMClient:
     )
     if s.llm_record and mode != "recorded":
         client = RecordingClient(client, s.llm_record_path)
-    return maybe_trace(client)
+    return maybe_trace(client, s)

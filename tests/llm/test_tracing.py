@@ -5,11 +5,39 @@ from gatekube.llm.tracing import TracingClient, maybe_trace
 from gatekube.llm.types import LLMRequest
 
 
-def test_no_env_is_noop(monkeypatch):
+def test_no_settings_is_noop(monkeypatch):
+    from gatekube.settings import Settings
+
     for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST"):
         monkeypatch.delenv(k, raising=False)
     c = FakeLLMClient()
-    assert maybe_trace(c) is c
+    assert maybe_trace(c, Settings(_env_file=None)) is c
+    partial = Settings(_env_file=None, langfuse_public_key="pk", langfuse_host="http://x")
+    assert maybe_trace(c, partial) is c
+
+
+def test_all_settings_wrap(monkeypatch):
+    import sys
+    import types
+
+    from gatekube.settings import Settings
+
+    made = {}
+
+    class LF:
+        def __init__(self, **kw):
+            made.update(kw)
+
+    monkeypatch.setitem(sys.modules, "langfuse", types.SimpleNamespace(Langfuse=LF))
+    s = Settings(
+        _env_file=None,
+        langfuse_public_key="pk",
+        langfuse_secret_key="sk",
+        langfuse_host="http://lf",
+    )
+    c = maybe_trace(FakeLLMClient(), s)
+    assert isinstance(c, TracingClient) and made["secret_key"] == "sk"
+    assert "sk" not in repr(s.langfuse_secret_key)
 
 
 class FakeGen:

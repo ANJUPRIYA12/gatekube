@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     writer_temperature: float = 0.0
     checker_temperature: float = 0.0
 
+    # Optional Langfuse tracing: on only when all three are set (and the extra is installed)
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: SecretStr | None = None
+    langfuse_host: str | None = None
+
     # Answering
     writer_prompt_path: str = "prompts/writer.md"
     checker_prompt_path: str = "prompts/checker.md"
@@ -67,7 +72,9 @@ class Settings(BaseSettings):
     widen_candidates: int = 40
     max_question_chars: int = 500
 
-    @field_validator("groq_api_key", mode="before")
+    @field_validator(
+        "groq_api_key", "langfuse_secret_key", "langfuse_public_key", "langfuse_host", mode="before"
+    )
     @classmethod
     def _empty_key_is_none(cls, v):
         return None if v in ("", None) else v
