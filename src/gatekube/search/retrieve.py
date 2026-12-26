@@ -45,7 +45,6 @@ def keyword(store: Store, query: str, version: str, k: int) -> list[Hit]:
             (q, version, k * 3),
         )
         rows = cur.fetchall()
-    store.conn.rollback()
     return _dedupe([Hit(store.row_to_section(r), float(r[8]), "keyword") for r in rows], k)
 
 

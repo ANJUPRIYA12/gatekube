@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1.7
+# Search/answer API image. Models are downloaded at build time, never at start-up.
+FROM python:3.13-slim AS base
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never \
+    HF_HUB_DISABLE_XET=1 MODEL_CACHE_DIR=/models
+COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /usr/local/bin/uv
+WORKDIR /app
+
+# Optional corporate/sandbox CA (build secret "ca"); ignored when not given.
+FROM base AS build
+COPY pyproject.toml uv.lock README.md ./
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
+    uv sync --frozen --no-dev --extra models --no-install-project
+COPY src ./src
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
+    uv sync --frozen --no-dev --extra models
+ARG EMBED_MODEL=BAAI/bge-small-en-v1.5
+ARG RERANK_MODEL=Xenova/ms-marco-MiniLM-L-6-v2
+RUN --mount=type=secret,id=ca,required=false \
+    if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca REQUESTS_CA_BUNDLE=/run/secrets/ca; fi; \
+    EMBED_MODEL=$EMBED_MODEL RERANK_MODEL=$RERANK_MODEL \
+    .venv/bin/python -c "from gatekube.models.loader import get_embedder, get_reranker; get_embedder(); get_reranker()"
+
+FROM base AS runtime
+RUN useradd --uid 10001 --create-home app
+COPY --from=build --chown=app /app /app
+COPY --from=build --chown=app /models /models
+USER app
+ENV PATH=/app/.venv/bin:$PATH HF_HUB_OFFLINE=1
+EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s CMD python -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/healthz')" || exit 1
+CMD ["uvicorn", "gatekube.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

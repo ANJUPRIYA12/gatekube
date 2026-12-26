@@ -32,7 +32,15 @@ class Store:
         if not _IDENT.match(schema):
             raise ValueError("bad schema name")
         self.schema, self.dim = schema, dim
-        self.conn = psycopg.connect(conninfo, options=f"-c search_path={schema},public")
+        # autocommit: reads never open a hidden transaction; multi-statement writes use
+        # explicit `with conn.transaction()` blocks, which then commit for real.
+        self.conn = psycopg.connect(
+            conninfo, autocommit=True, options=f"-c search_path={schema},public"
+        )
+        try:
+            register_vector(self.conn)
+        except psycopg.ProgrammingError:
+            pass  # extension not created yet; migrate() registers it
 
     def close(self) -> None:
         self.conn.close()

@@ -61,3 +61,20 @@ def test_sections_for_refs_roundtrip(store):
     store.sync_version("v1.36", [s])
     got = store.section_by_ref("v1.36", "concepts/p.md", "a")
     assert got == [s]
+
+
+def test_writes_are_committed_and_visible_to_other_connections(store):
+    """Regression: a read before a write must not leave writes in an uncommitted transaction."""
+    from gatekube.db.store import Store
+    from tests.integration.conftest import BASE_URL
+
+    store.sync_version("v1.38", [sec("v1.38", anchor="a", text="one")])
+    ((h, _),) = store.hashes_missing_embeddings()
+    store.set_embeddings([(h, [0.1] * 384)])
+    store.prune_orphans()
+    other = Store(BASE_URL, schema=store.schema)
+    try:
+        assert other.hashes_missing_embeddings() == []
+        assert other.refs("v1.38") == {("concepts/p.md", "a", 0)}
+    finally:
+        other.close()

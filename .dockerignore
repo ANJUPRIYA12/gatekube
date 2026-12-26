@@ -1,0 +1,12 @@
+.git
+.venv
+.cache
+data
+eval/results
+llm_cache
+node_modules
+web
+**/__pycache__
+.env
+.env.*
+personalreport.md
