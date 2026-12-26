@@ -28,8 +28,15 @@ def test_bad_purpose():
 
 @pytest.mark.parametrize(
     "v,exp",
-    [("2", 2.0), ("7.66s", 7.66), ("2m59.5s", 179.5), ("120ms", 0.12), ("1h", 3600), (None, None),
-     ("junk", None)],
+    [
+        ("2", 2.0),
+        ("7.66s", 7.66),
+        ("2m59.5s", 179.5),
+        ("120ms", 0.12),
+        ("1h", 3600),
+        (None, None),
+        ("junk", None),
+    ],
 )
 def test_parse_duration(v, exp):
     got = parse_duration(v)
@@ -37,6 +44,10 @@ def test_parse_duration(v, exp):
 
 
 def test_rate_headers_drop_everything_else():
-    h = {"authorization": "Bearer x", "set-cookie": "c", "x-ratelimit-remaining-tokens": "10",
-         "retry-after": "3"}
+    h = {
+        "authorization": "Bearer x",
+        "set-cookie": "c",
+        "x-ratelimit-remaining-tokens": "10",
+        "retry-after": "3",
+    }
     assert rate_headers(h) == {"x-ratelimit-remaining-tokens": "10", "retry-after": "3"}

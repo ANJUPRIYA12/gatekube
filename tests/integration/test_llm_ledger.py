@@ -36,8 +36,9 @@ def test_pg_budget_concurrent_never_overspends(store):
     ok, errs = [], []
 
     def worker():
-        conn = psycopg.connect(BASE_URL, autocommit=True,
-                               options=f"-c search_path={store.schema},public")
+        conn = psycopg.connect(
+            BASE_URL, autocommit=True, options=f"-c search_path={store.schema},public"
+        )
         led = PgBudgetLedger(conn, limits={"demo": 5, "tests": 1})
         for _ in range(4):
             try:
