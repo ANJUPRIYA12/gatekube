@@ -110,8 +110,9 @@ def test_keyword_matches_when_not_all_words_present(seeded):
     match on the words that do appear (OR semantics), ranking sections with more of them first."""
     from gatekube.search.retrieve import keyword
 
-    hits = keyword(seeded, "My team wonders how we could scale our Deployment replicas quickly?",
-                   "v1.38", 5)
+    hits = keyword(
+        seeded, "My team wonders how we could scale our Deployment replicas quickly?", "v1.38", 5
+    )
     assert hits and hits[0].section.anchor == "scaling"
 
 

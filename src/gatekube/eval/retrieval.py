@@ -47,8 +47,8 @@ def summarize(rows: list[dict]) -> dict:
 def git_sha() -> str:
     try:
         return subprocess.run(
-            ["git", "rev-parse", "HEAD"],
-            capture_output=True,  # noqa: S607
+            ["git", "rev-parse", "HEAD"],  # noqa: S607
+            capture_output=True,
             text=True,
             check=True,
         ).stdout.strip()
