@@ -474,3 +474,161 @@
   wrong_version_facts: []
   evidence: "Cloud-product advice. grep -iE 'instance.type' over v1.36 concepts/tasks/setup: 2 hits, both EBS volume limits in storage-limits; '\\bEC2\\b': 2 unrelated hits. Top search hits: scheduling-gpus sections (device plugins, node labeller), which name no instance types."
   check: self-checked
+
+# ---------------------------------------------------------------- batch q081-q090
+- id: q081
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "If I don't set dnsPolicy, does my pod get the node's resolv.conf? And what should pods with hostNetwork: true use to resolve cluster services?"
+  expected:
+    - {page_path: concepts/services-networking/dns-pod-service.md, anchor: pod-s-dns-policy}
+  answer_facts:
+    - "No: if dnsPolicy is not set, ClusterFirst is used; \"Default\" (inherit from the node) is not the default"
+    - "hostNetwork Pods should explicitly set dnsPolicy: ClusterFirstWithHostNet, otherwise they fall back to the Default behaviour"
+  wrong_version_facts: []
+  evidence: |
+    Note: "Default" is not the default DNS policy. If `dnsPolicy` is not
+    explicitly specified, then "ClusterFirst" is used.
+    - "`ClusterFirstWithHostNet`": For Pods running with hostNetwork, you should
+    explicitly set its DNS policy to "`ClusterFirstWithHostNet`". Otherwise, Pods
+    running with hostNetwork and `"ClusterFirst"` will fallback to the behavior
+  check: self-checked
+
+- id: q082
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "My CronJob sometimes runs longer than its schedule interval and runs overlap. How do I stop a new run from starting while the old one is still going?"
+  expected:
+    - {page_path: concepts/workloads/controllers/cron-jobs.md, anchor: concurrency-policy}
+  answer_facts:
+    - "Set .spec.concurrencyPolicy: Forbid so the new run is skipped while the previous one is still running"
+    - "The default is Allow; Replace replaces the running Job with a new one"
+  wrong_version_facts: []
+  evidence: |
+    * `Allow` (default): The CronJob allows concurrently running Jobs
+    * `Forbid`: The CronJob does not allow concurrent runs; if it is time for a new Job run and the
+    previous Job run hasn't finished yet, the CronJob skips the new Job run.
+    * `Replace`: If it is time for a new Job run and the previous Job run hasn't finished yet, the
+    CronJob replaces the currently running Job run with a new Job run
+  check: self-checked
+
+- id: q083
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "When a node becomes unreachable, how long do its pods stay bound before eviction, and how can I keep a stateful pod there longer?"
+  expected:
+    - {page_path: concepts/scheduling-eviction/taint-and-toleration.md, anchor: taint-based-evictions}
+  answer_facts:
+    - "Kubernetes adds tolerations for not-ready and unreachable with tolerationSeconds=300, so Pods stay bound for 5 minutes"
+    - "Set your own NoExecute toleration for node.kubernetes.io/unreachable with a larger tolerationSeconds (e.g. 6000)"
+  wrong_version_facts: []
+  evidence: |
+    Note: Kubernetes automatically adds a toleration for
+    with `tolerationSeconds=300`,
+    These automatically-added tolerations mean that Pods remain bound to
+    Nodes for 5 minutes after one of these problems is detected.
+    tolerationSeconds: 6000
+  check: self-checked
+
+- id: q084
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "How can I get finished Jobs (succeeded or failed) deleted automatically a while after they complete?"
+  expected:
+    - {page_path: concepts/workloads/controllers/ttlafterfinished.md, anchor: cleanup-for-finished-jobs}
+  answer_facts:
+    - "Set .spec.ttlSecondsAfterFinished on the Job; the TTL-after-finished controller deletes it after the TTL"
+    - "The timer starts when the Job becomes Complete or Failed, and deletion is cascading (dependent objects too)"
+  wrong_version_facts: []
+  evidence: |
+    up finished Jobs (either `Complete` or `Failed`) automatically by specifying the
+    `.spec.ttlSecondsAfterFinished` field of a Job, as in this
+    The TTL-after-finished controller assumes that a Job is eligible to be cleaned up
+    TTL seconds after the Job has finished.
+    TTL-after-finished controller cleans up a job, it will delete it cascadingly, that is to say it will delete
+  check: self-checked
+
+- id: q085
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is hostnameOverride in the Pod spec GA in 1.36, and does it change the pod's DNS A record?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-hostname.md, anchor: hostname-with-pod-s-hostnameoverride}
+  answer_facts:
+    - "In v1.36 hostnameOverride is beta (since v1.35), HostnameOverride feature gate enabled by default; not GA"
+    - "It only changes the hostname/FQDN inside the Pod, not the Pod's A/AAAA records in cluster DNS"
+  wrong_version_facts:
+    - "[stable]"
+    - "v1.37"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate HostnameOverride, enabled by default)
+    Note: This only affects the hostname within the Pod; it does not affect the Pod's A or AAAA records in the cluster DNS server.
+  check: self-checked
+
+- id: q086
+  split: holdout
+  kind: version_diff
+  version: v1.38
+  question: "In 1.38, what's the maturity of DRA consumable capacity (several ResourceClaims sharing one device), and do I need to enable a feature gate?"
+  expected:
+    - {page_path: concepts/resource-management/dynamic-resource-allocation/dra-features.md, anchor: consumable-capacity}
+    - {page_path: concepts/resource-management/dynamic-resource-allocation/capacity-sharing.md, anchor: consumable-capacity}
+  answer_facts:
+    - "In v1.38 consumable capacity is stable (GA); the DRAConsumableCapacity feature gate is enabled by default"
+    - "It lets multiple independent ResourceClaims share one device while the scheduler tracks consumed capacity"
+  wrong_version_facts:
+    - "[beta]"
+    - "v1.36"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate DRAConsumableCapacity, enabled by default)
+    Consumable capacity lets multiple independent ResourceClaims share one device.
+  check: self-checked
+
+- id: q087
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "Which kubelet flag turns on DNS cache prefetching for Pods?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Made-up feature. grep -i 'prefetch' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: nodelocaldns configuration/introduction, dns-custom-nameservers, dns-pod-service; none describe a kubelet prefetch flag."
+  check: self-checked
+
+- id: q088
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How do I set up Velero to back up my StatefulSet's PersistentVolumes to S3?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -iE 'velero' and '\\bS3\\b' over v1.36 concepts/tasks/setup: 0 hits each. Top search hits: run-replicated-stateful-application cleaning-up, StatefulSet volume claim templates / PVC retention."
+  check: self-checked
+
+- id: q089
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "What's the monthly price of the AKS Standard tier?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product pricing. grep -iE '\\bAKS\\b|azure kubernetes service' over v1.37 concepts/tasks/setup: 3 hits, all links (Azure CNI, AKS ingress controller, kubelogin), no pricing. Top search hits have very low scores and are unrelated."
+  check: self-checked
+
+- id: q090
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I use Argo CD sync waves so my CronJob is applied after its ConfigMap?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -i 'argo' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: configure-pod-configmap, automated-tasks-with-cron-jobs, cron-jobs sections; none mention sync waves."
+  check: self-checked
