@@ -46,7 +46,7 @@ def in_scope(repo_path: str) -> bool:
 
 def _git(cwd: Path, *args: str) -> str:
     return subprocess.run(  # noqa: S603
-        ["git", *args],
+        ["git", *args],  # noqa: S607
         cwd=cwd,
         check=True,
         capture_output=True,

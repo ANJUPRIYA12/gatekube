@@ -30,9 +30,8 @@ def _store():
 @app.command()
 def fetch() -> None:
     """Download the pinned docs for every version into data/raw/."""
-    from gatekube.ingest.sources import doc_files
+    from gatekube.ingest.sources import doc_files, load_sources
     from gatekube.ingest.sources import fetch as do_fetch
-    from gatekube.ingest.sources import load_sources
 
     s = get_settings()
     for version, src in load_sources(s.sources_file).items():
