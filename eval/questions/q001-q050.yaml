@@ -1,0 +1,239 @@
+# Phase 1 retrieval questions q001-q050 (all split: dev, all answerable).
+# Schema: docs/contracts.md section 1. Verified with eval/tools/check_questions.py.
+# Self-checked by an agent against the pinned docs; still needs human review.
+
+# ---- batch 1: q001-q010 ----
+- id: q001
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "My container keeps showing OOMKilled and restarting. What happens when a container uses more memory than its limit?"
+  expected:
+    - {page_path: tasks/configure-pod-container/assign-memory-resource.md, anchor: exceed-a-container-s-memory-limit}
+  answer_facts:
+    - "A container can exceed its memory request but is not allowed to use more than its memory limit."
+    - "If it keeps consuming memory beyond its limit, the container is terminated (reason OOMKilled)."
+    - "If the terminated container can be restarted, the kubelet restarts it."
+  wrong_version_facts: []
+  evidence: |
+    A Container can exceed its memory request if the Node has memory available. But a Container
+    is not allowed to use more than its memory limit. If a Container allocates more memory than
+    its limit, the Container becomes a candidate for termination. If the Container continues to
+    consume memory beyond its limit, the Container is terminated. If a terminated Container can be
+    restarted, the kubelet restarts it, as with any other type of runtime failure.
+
+    memory-demo-2   0/1       OOMKilled   1          24s
+  check: self-checked
+
+- id: q002
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My Java app takes several minutes to boot and the liveness probe kills it before it's up. How do I give it more time to start without weakening the liveness probe?"
+  expected:
+    - {page_path: tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md, anchor: define-startup-probes}
+  answer_facts:
+    - "Add a startupProbe with the same check, with failureThreshold * periodSeconds long enough to cover the worst-case startup time."
+    - "Once the startup probe has succeeded once, the liveness probe takes over."
+    - "If the startup probe never succeeds, the container is killed and subject to the pod's restartPolicy."
+  wrong_version_facts: []
+  evidence: |
+    The solution is to set up a startup probe with the
+    same command, HTTP or TCP check, with a `failureThreshold * periodSeconds` long
+    enough to cover the worst case startup time.
+
+    Thanks to the startup probe, the application will have a maximum of 5 minutes
+    (30 * 10 = 300s) to finish its startup.
+    Once the startup probe has succeeded once, the liveness probe takes over to
+    provide a fast response to container deadlocks.
+    If the startup probe never succeeds, the container is killed after 300s and
+    subject to the pod's `restartPolicy`.
+  check: self-checked
+
+- id: q003
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "My pod is stuck in ImagePullBackOff pulling from our private registry and the events say FailedToRetrieveImagePullSecret. How do I give the pod registry credentials and what does that event mean?"
+  expected:
+    - {page_path: tasks/configure-pod-container/pull-image-private-registry.md, anchor: create-a-pod-that-uses-your-secret}
+  answer_facts:
+    - "The pod's imagePullSecrets field names the Secret (e.g. regcred) that holds the registry credentials."
+    - "The Secret must exist in the same namespace as the Pod."
+    - "FailedToRetrieveImagePullSecret means Kubernetes can't find a Secret with that name; check it exists and is spelled correctly."
+  wrong_version_facts: []
+  evidence: |
+    The `imagePullSecrets` field in the configuration file specifies that
+    Kubernetes should get the credentials from a Secret named `regcred`.
+
+    Note: To use image pull secrets for a Pod (or a Deployment, or other object that
+    has a pod template that you are using), you need to make sure that the appropriate
+    Secret does exist in the right namespace. The namespace to use is the same
+    namespace where you defined the Pod.
+
+    If you then see an event with the reason set to `FailedToRetrieveImagePullSecret`,
+    Kubernetes can't find a Secret with name (`regcred`, in this example).
+
+    Make sure that the Secret you have specified exists, and that its name is spelled properly.
+  check: self-checked
+
+- id: q004
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How do I make every container in a pod run as UID 1000 and have files on a mounted volume owned by group 2000?"
+  expected:
+    - {page_path: tasks/configure-pod-container/security-context.md, anchor: set-the-security-context-for-a-pod}
+  answer_facts:
+    - "Set securityContext in the Pod spec; settings there apply to all containers in the Pod."
+    - "runAsUser: 1000 makes all processes in the Pod's containers run with user ID 1000."
+    - "fsGroup: 2000 makes the volume and files created in it owned by group ID 2000."
+  wrong_version_facts: []
+  evidence: |
+    To specify security settings for a Pod, include the `securityContext` field
+    in the Pod specification. The `securityContext` field is a
+    PodSecurityContext object.
+    The security settings that you specify for a Pod apply to all Containers in the Pod.
+
+    In the configuration file, the `runAsUser` field specifies that for any Containers in
+    the Pod, all processes run with user ID 1000.
+
+    Since `fsGroup` field is specified, all processes of the container are also part of the supplementary group ID 2000.
+    The owner for volume `/data/demo` and any files created in that volume will be Group ID 2000.
+  check: self-checked
+
+- id: q005
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I copied kube-apiserver.yaml to kube-apiserver.yaml.backup in the static pod directory and now weird things happen. How does the kubelet pick static pod manifests from that directory?"
+  expected:
+    - {page_path: tasks/configure-pod-container/static-pod.md, anchor: configuration-files}
+  answer_facts:
+    - "The kubelet scans the directory set by staticPodPath in the kubelet configuration file."
+    - "It processes all files not starting with a dot; there is no filtering by file extension, so the .backup file is read too."
+    - "Store backups outside the static Pod directory (for example /etc/kubernetes/backup/)."
+  wrong_version_facts: []
+  evidence: |
+    Use the `staticPodPath: <the directory>` field in the
+    kubelet configuration file,
+    which periodically scans the directory and creates/deletes static Pods as YAML/JSON files appear/disappear there.
+
+    Caution: The kubelet processes **all files not starting with a dot** in the static Pod directory
+    — there is no filtering by file extension. For example, if you create a backup of a
+    manifest by running `cp kube-apiserver.yaml kube-apiserver.yaml.backup`, the kubelet
+    will read **both** files and attempt to create a static Pod from each. When two files
+    define a Pod with the same name, the resulting behavior is undefined and can cause the
+    backup's outdated spec to silently take effect instead of the current manifest. If you
+    do create a backup, store it **outside** the static Pod directory (for example, in
+    `/etc/kubernetes/backup/`).
+  check: self-checked
+
+- id: q006
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "What do I need to set on my containers so the pod gets the Guaranteed QoS class?"
+  expected:
+    - {page_path: tasks/configure-pod-container/quality-service-pod.md, anchor: create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed}
+  answer_facts:
+    - "Every container must have a memory limit and request, and the memory limit must equal the memory request."
+    - "Every container must have a CPU limit and request, and the CPU limit must equal the CPU request."
+    - "These rules apply to init containers and app containers equally."
+  wrong_version_facts: []
+  evidence: |
+    * Every Container in the Pod must have a memory limit and a memory request.
+    * For every Container in the Pod, the memory limit must equal the memory request.
+    * Every Container in the Pod must have a CPU limit and a CPU request.
+    * For every Container in the Pod, the CPU limit must equal the CPU request.
+
+    These restrictions apply to init containers and app containers equally.
+  check: self-checked
+
+- id: q007
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can I set a single CPU and memory budget for the whole pod instead of per container, and is that feature still beta?"
+  expected:
+    - {page_path: concepts/configuration/manage-resources-containers.md, anchor: pod-level-resource-specification}
+  answer_facts:
+    - "Pod-level resources are stable in v1.38 (feature gate PodLevelResources, enabled by default)."
+    - "Requests and limits can be set at the Pod level in spec.resources for cpu, memory and hugepages-<size>."
+  wrong_version_facts:
+    - "Pod-level resources are a beta feature (Kubernetes v1.34 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate PodLevelResources, enabled by default)
+
+    You can specify resource requests and limits at the Pod level for `cpu`,
+    `memory`, and `hugepages-<size>`.
+
+    Pod-level resources can be configured using the following fields in `spec.resources`:
+  check: self-checked
+
+- id: q008
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "Can I resize a running pod's pod-level CPU and memory (spec.resources) in place, and what's the maturity of that feature?"
+  expected:
+    - {page_path: tasks/configure-pod-container/resize-pod-resources.md, anchor: ""}
+  answer_facts:
+    - "In-place resize of Pod-level resources is beta in v1.37 (feature gate InPlacePodLevelResourcesVerticalScaling, enabled by default)."
+    - "It lets you change the aggregate CPU and memory allocations in spec.resources for a running Pod without recreating it."
+  wrong_version_facts:
+    - "In-place Pod-level resources resize is stable (Kubernetes v1.38 [stable])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.36 [beta] (feature gate InPlacePodLevelResourcesVerticalScaling, enabled by default)
+
+    This page explains how to change the CPU and memory resources set at the Pod level without recreating the Pod.
+
+    The In-place Pod-level resources resize feature
+    lets you change these aggregate CPU and memory allocations for a running Pod directly.
+  check: self-checked
+
+- id: q009
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "I updated a ConfigMap that's mounted as a volume but the pod still sees the old values. How long does the update take to show up, and why does my subPath mount never update?"
+  expected:
+    - {page_path: tasks/configure-pod-container/configure-pod-configmap.md, anchor: mounted-configmaps-are-updated-automatically}
+  answer_facts:
+    - "Mounted ConfigMap content is eventually updated; the delay can be up to the kubelet sync period (1 minute by default) plus the kubelet's ConfigMap cache TTL (1 minute by default)."
+    - "You can trigger an immediate refresh by updating one of the pod's annotations."
+    - "A container using a ConfigMap as a subPath volume will not receive ConfigMap updates."
+  wrong_version_facts: []
+  evidence: |
+    When a mounted ConfigMap is updated, the projected content is eventually updated too.
+
+    As a
+    result, the total delay from the moment when the ConfigMap is updated to the moment
+    when new keys are projected to the pod can be as long as kubelet sync period (1
+    minute by default) + TTL of ConfigMaps cache (1 minute by default) in kubelet. You
+    can trigger an immediate refresh by updating one of the pod's annotations.
+
+    Note: A container using a ConfigMap as a subPath
+    volume will not receive ConfigMap updates.
+  check: self-checked
+
+- id: q010
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is running the kubelet and container runtime rootless (as a non-root user in a user namespace) alpha or beta?"
+  expected:
+    - {page_path: tasks/administer-cluster/kubelet-in-userns.md, anchor: ""}
+  answer_facts:
+    - "Running node components as a non-root user (rootless mode) is alpha (Kubernetes v1.22 [alpha])."
+    - "It runs kubelet, CRI, OCI and CNI without root privileges by using a user namespace."
+  wrong_version_facts:
+    - "Rootless mode is beta (Kubernetes v1.37 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.22 [alpha]
+
+    This document describes how to run Kubernetes Node components such as kubelet, CRI, OCI, and CNI
+    without root privileges, by using a user namespace.
+
+    This technique is also known as _rootless mode_.
+  check: self-checked
