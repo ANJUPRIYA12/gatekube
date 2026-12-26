@@ -1,0 +1,152 @@
+# Runs on every push and pull request. Cheap and needs no Groq key:
+# lint, unit tests, integration tests, the web site, and the SEARCH tests (build the index,
+# run the retrieval eval, gate it against the live retrieval baseline).
+# The answer tests (which spend Groq calls) run only on relevant changes: answer-gate.yml.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HF_HUB_DISABLE_XET: "1"
+  EMBED_MODEL: BAAI/bge-small-en-v1.5
+  RERANK_MODEL: Xenova/ms-marco-MiniLM-L-6-v2
+  MODEL_CACHE_DIR: .cache/models
+  UV_PYTHON: "3.13"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run pytest
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: gatekube
+          POSTGRES_PASSWORD: gatekube
+          POSTGRES_DB: gatekube
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run pytest -m integration
+
+  search-tests:
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: gatekube
+          POSTGRES_PASSWORD: gatekube
+          POSTGRES_DB: gatekube
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra models
+
+      - name: Build the search index
+        uses: ./.github/actions/build-index
+        with:
+          db-container: ${{ job.services.postgres.id }}
+
+      - name: Retrieval eval (4 search modes)
+        id: eval
+        run: |
+          if ! ls eval/questions/*.yaml >/dev/null 2>&1; then
+            echo "::notice::No eval/questions/*.yaml yet: retrieval eval skipped."
+            echo "No test questions yet: retrieval eval skipped." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          touch "$RUNNER_TEMP/before-eval"
+          uv run gatekube eval-retrieval
+          result=$(find eval/results -name 'retrieval-*.json' -newer "$RUNNER_TEMP/before-eval" | sort | tail -1)
+          if [ -z "$result" ]; then echo "::error::eval-retrieval wrote no result file"; exit 1; fi
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          echo "Retrieval result: \`$result\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Gate against the live retrieval baseline
+        if: steps.eval.outputs.result != ''
+        run: |
+          baseline=eval/baselines/live-retrieval.json
+          if [ ! -f "$baseline" ]; then
+            echo "::notice::No live retrieval baseline yet ($baseline): gate skipped. See eval/baselines/README.md."
+            echo "**Gate skipped:** no live retrieval baseline yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          uv run gatekube gate --candidate "${{ steps.eval.outputs.result }}" \
+            --baseline "$baseline" --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: search-results
+          path: eval/results/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

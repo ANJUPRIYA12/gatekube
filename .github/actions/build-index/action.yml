@@ -1,0 +1,55 @@
+name: build-index
+description: >
+  Fetch the pinned docs, load the CPU models and build the search index in the Postgres
+  service container. Docs, model files and a dump of the built index are cached, so an
+  unchanged index is restored in seconds instead of re-embedding ~5,000 sections.
+  Expects env EMBED_MODEL, RERANK_MODEL, MODEL_CACHE_DIR and DATABASE_URL.
+inputs:
+  db-container:
+    description: id of the Postgres service container (job.services.<name>.id)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Cache pinned docs (keyed by config/sources.yaml)
+      uses: actions/cache@v6
+      with:
+        path: data/raw
+        key: docs-${{ hashFiles('config/sources.yaml') }}
+
+    - name: Cache CPU model files (keyed by model names)
+      uses: actions/cache@v6
+      with:
+        path: ${{ env.MODEL_CACHE_DIR }}
+        key: models-${{ env.EMBED_MODEL }}-${{ env.RERANK_MODEL }}
+
+    - name: Cache built index (keyed by pins, chunker/storage code and embed model)
+      id: index-cache
+      uses: actions/cache@v6
+      with:
+        path: data/pgdump
+        key: index-${{ env.EMBED_MODEL }}-${{ hashFiles('config/sources.yaml', 'src/gatekube/ingest/**', 'src/gatekube/db/**', 'src/gatekube/models/**') }}
+
+    - name: Restore index dump
+      if: steps.index-cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        docker exec -i "${{ inputs.db-container }}" \
+          pg_restore -U gatekube -d gatekube --no-owner --clean --if-exists < data/pgdump/index.dump
+        echo "restored index from cache"
+
+    - name: Fetch pinned docs
+      shell: bash
+      run: uv run gatekube fetch
+
+    - name: Build index (skips unchanged sections)
+      shell: bash
+      run: uv run gatekube index --out eval/results
+
+    - name: Dump index for the cache
+      if: steps.index-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p data/pgdump
+        docker exec "${{ inputs.db-container }}" pg_dump -U gatekube -Fc gatekube > data/pgdump/index.dump
+        ls -lh data/pgdump/index.dump

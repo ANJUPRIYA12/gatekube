@@ -1,0 +1,180 @@
+# The full 80-question dev run, spread over 2-3 days.
+#
+# Groq's free tier gives each model 100 requests/day; tests may use 60 (the live demo keeps
+# 40). A question can cost the writer model 2 calls, so a day fits at most 30 questions:
+# 80 questions finish on day 3 (30 + 30 + 20), sooner if no answer-gate run used budget.
+#
+# State between days: actions/cache (restore the newest "full-run-*" entry, save a new one
+# each run). Scheduled runs always use the default branch, so they all see the same cache.
+# If the cache is evicted (7 days unused) the run simply restarts: slower, never wrong.
+# If the code under test changes mid-run, `gatekube full-run plan` starts a new run, because
+# slices measured on different code are not one measurement.
+#
+# When the run completes on main with real Groq replies, the merged result is committed to
+# eval/results/, where the quality page picks it up at its next build.
+name: full-eval
+
+on:
+  schedule:
+    - cron: "23 3 * * *" # daily, 03:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write # commit the finished result to eval/results on main
+  actions: read # count today's Groq calls from other runs' artifacts
+
+concurrency:
+  group: groq-tests
+  cancel-in-progress: false
+
+env:
+  HF_HUB_DISABLE_XET: "1"
+  EMBED_MODEL: BAAI/bge-small-en-v1.5
+  RERANK_MODEL: Xenova/ms-marco-MiniLM-L-6-v2
+  MODEL_CACHE_DIR: .cache/models
+  UV_PYTHON: "3.13"
+  DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+  WORST_CALLS_PER_QUESTION: 2
+
+jobs:
+  full-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: gatekube
+          POSTGRES_PASSWORD: gatekube
+          POSTGRES_DB: gatekube
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra models
+
+      - name: Real or fake model client?
+        id: mode
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then echo "llm=groq" >> "$GITHUB_OUTPUT"; else echo "llm=fake" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Restore run state (real runs only)
+        if: steps.mode.outputs.llm == 'groq'
+        uses: actions/cache/restore@v6
+        with:
+          path: eval/state
+          key: full-run-${{ github.run_id }}
+          restore-keys: full-run-
+
+      - name: How many questions today?
+        id: budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LLM: ${{ steps.mode.outputs.llm }}
+        run: |
+          if [ "$LLM" = "groq" ]; then
+            scripts/groq_calls_today.sh "$RUNNER_TEMP/today.json"
+            remaining=$(uv run gatekube budget remaining --ledger "$RUNNER_TEMP/today.json")
+            max_q=$((remaining / WORST_CALLS_PER_QUESTION))
+          else
+            # Fake client costs nothing: run every question once to check the mechanics.
+            remaining=60
+            max_q=1000
+            {
+              echo "## NOT a quality result"
+              echo "No GROQ_API_KEY secret: fake model client. Mechanics check only; nothing is published."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
+          echo "max_q=$max_q" >> "$GITHUB_OUTPUT"
+          echo "Test calls left today: $remaining -> up to $max_q questions" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Plan today's slice
+        id: plan
+        env:
+          STATE: ${{ steps.mode.outputs.llm == 'groq' && 'eval/state/full-run.json' || 'eval/state-fake/full-run.json' }}
+        run: |
+          ids=$(uv run gatekube full-run plan --state "$STATE" \
+                  --max-questions "${{ steps.budget.outputs.max_q }}" --git-sha "$GITHUB_SHA")
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          if [ -z "$ids" ]; then
+            echo "Nothing to run today (budget used up, or run already complete)." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Today's questions: \`$ids\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build the search index
+        if: steps.plan.outputs.ids != ''
+        uses: ./.github/actions/build-index
+        with:
+          db-container: ${{ job.services.postgres.id }}
+
+      - name: Run today's slice
+        if: steps.plan.outputs.ids != ''
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LLM_DAILY_BUDGET_TESTS: ${{ steps.budget.outputs.remaining }}
+        run: |
+          scripts/run_answer_eval.sh "${{ steps.plan.outputs.ids }}" out/slice.json
+          uv run gatekube full-run record --state "${{ steps.plan.outputs.state }}" \
+            --ids "${{ steps.plan.outputs.ids }}" --result out/slice.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Charge today's Groq budget
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/slice.json') != ''
+        run: uv run gatekube budget charge --ledger out/groq-calls.json --result out/slice.json
+
+      - name: Upload Groq call count
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/groq-calls.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: groq-calls
+          path: out/groq-calls.json
+          retention-days: 3
+
+      - name: Merge when complete
+        id: merge
+        run: |
+          status=$(uv run gatekube full-run status --state "${{ steps.plan.outputs.state }}")
+          echo "$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "complete=true" ]; then
+            uv run gatekube full-run merge --state "${{ steps.plan.outputs.state }}" --out out/answer-full.json
+            echo "Full run complete." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload state and result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: full-eval-${{ steps.mode.outputs.llm }}
+          path: |
+            eval/state*/
+            out/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Publish the finished real result (main only)
+        if: steps.merge.outputs.complete == 'true' && steps.mode.outputs.llm == 'groq' && github.ref == 'refs/heads/main'
+        run: |
+          dest="eval/results/answer-full-$(date -u +%F).json"
+          cp out/answer-full.json "$dest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          git commit -m "eval: publish full 80-question dev run ($(date -u +%F))"
+          git push
+          rm -f eval/state/full-run.json eval/state/slice-*.json && touch eval/state/.keep
+          echo "Published \`$dest\`; the next run starts a new full run." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save run state
+        if: always() && steps.mode.outputs.llm == 'groq'
+        uses: actions/cache/save@v6
+        with:
+          path: eval/state
+          key: full-run-${{ github.run_id }}
