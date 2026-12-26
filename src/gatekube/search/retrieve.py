@@ -16,6 +16,16 @@ MODES: tuple[str, ...] = ("keyword", "vector", "hybrid", "hybrid_rerank")
 MAX_QUERY_CHARS = 1000
 
 
+# Keyword query with OR semantics: the question's English lexemes (stop words removed,
+# stemmed by to_tsvector), each quoted so no character can break to_tsquery, joined by "|".
+# ts_rank_cd then ranks sections containing more / closer query terms higher.
+# (websearch_to_tsquery ANDs every word, so natural questions matched almost nothing.)
+OR_TSQUERY = (
+    "SELECT to_tsquery('english', string_agg(quote_literal(lex), ' | ')) AS q "
+    "FROM unnest(tsvector_to_array(to_tsvector('english', %s))) AS lex"
+)
+
+
 class UnknownVersion(ValueError):
     pass
 
@@ -37,10 +47,10 @@ def keyword(store: Store, query: str, version: str, k: int) -> list[Hit]:
     q = query[:MAX_QUERY_CHARS]
     with store.conn.cursor() as cur:
         cur.execute(
-            f"SELECT {store._COLS}, ts_rank_cd(s.tsv, q) AS rank "
+            f"SELECT {store._COLS}, ts_rank_cd(s.tsv, t.q) AS rank "
             "FROM section_refs r JOIN sections s USING (hash), "
-            "websearch_to_tsquery('english', %s) q "
-            "WHERE r.version = %s AND s.tsv @@ q "
+            f"({OR_TSQUERY}) t "
+            "WHERE r.version = %s AND t.q IS NOT NULL AND s.tsv @@ t.q "
             "ORDER BY rank DESC, r.page_path, r.anchor, r.part LIMIT %s",
             (q, version, k * 3),
         )

@@ -103,3 +103,20 @@ def test_parts_collapse_to_one_hit(store):
     store.set_embeddings([(h, E.embed_query(t)) for h, t in missing])
     hits = search(store, E, R, "alpha beta", "v1.38", "hybrid_rerank", S)
     assert len({(h.section.page_path, h.section.anchor) for h in hits}) == len(hits)
+
+
+def test_keyword_matches_when_not_all_words_present(seeded):
+    """Regression: natural questions contain words no section has; keyword search must still
+    match on the words that do appear (OR semantics), ranking sections with more of them first."""
+    from gatekube.search.retrieve import keyword
+
+    hits = keyword(seeded, "My team wonders how we could scale our Deployment replicas quickly?",
+                   "v1.38", 5)
+    assert hits and hits[0].section.anchor == "scaling"
+
+
+def test_keyword_handles_lexemes_with_quotes_and_symbols(seeded):
+    from gatekube.search.retrieve import keyword
+
+    for q in ["it's", "o'brien's pod", "a:b|c&d", "/usr/bin/kubelet", "k8s.io/api"]:
+        assert isinstance(keyword(seeded, q, "v1.38", 5), list)

@@ -12,8 +12,14 @@ needs tuning we have no data for.
 - The cross-encoder reranks the top 20 merged sections and the best 5 are returned.
 - Results are deduplicated by (page, anchor): windows of one section count once, because a
   citation points to an anchor.
-- Keyword search uses `websearch_to_tsquery`, which never raises on user input
-  (quotes, `-`, `|`, `!`); empty queries return nothing.
+- Keyword search uses OR semantics: the question's English lexemes (stop words removed,
+  stemmed) are each quoted and joined with `|`, ranked by `ts_rank_cd`. Quoting means no user
+  input can break the query parser; empty queries return nothing.
+- **Revised 2026-12-26 after the first eval run:** keyword search first used
+  `websearch_to_tsquery`, which ANDs every word. Natural questions contain words no section
+  has, so keyword hit@5 was 0.02 on the 50 questions
+  (`eval/results/retrieval-2026-12-26-run1-and-keyword.md`). That was a method bug, not a
+  property of keyword search, so it was fixed (with a regression test) before comparing modes.
 - Vector search raises `hnsw.ef_search` to 200 so version filtering after the index scan still
   leaves enough candidates.
 
