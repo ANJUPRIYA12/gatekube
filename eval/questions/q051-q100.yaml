@@ -1,0 +1,161 @@
+# Phase 2 test questions q051-q100 (see docs/contracts.md section 1).
+# Checked by eval/tools/check_questions_q051.py. "self-checked" = drafted and verified
+# against the pinned docs by the drafting agent; the user has not reviewed them yet.
+
+# ---------------------------------------------------------------- batch q051-q060
+- id: q051
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "Our batch Jobs have backoffLimit 0 and they die whenever we drain a node. Can I make node drains not count as a Job failure?"
+  expected:
+    - {page_path: tasks/job/pod-failure-policy.md, anchor: pod-failure-policy-ignore}
+  answer_facts:
+    - "Use a Pod failure policy to ignore Pod disruptions so they do not increment the retry counter towards .spec.backoffLimit"
+    - "Without the policy, the disruption terminates the whole Job when backoffLimit is 0"
+  wrong_version_facts: []
+  evidence: |
+    With the following example, you can learn how to use Pod failure policy to
+    ignore Pod disruptions from incrementing the Pod retry counter towards the
+    `.spec.backoffLimit` limit.
+    For comparison, if the Pod failure policy was disabled the Pod disruption would
+    result in terminating the entire Job (as the `.spec.backoffLimit` is set to 0).
+  check: self-checked
+
+- id: q052
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "My pod needs both 2Mi and 1Gi huge pages. How do I declare the emptyDir volumes, and can hugepage requests differ from limits?"
+  expected:
+    - {page_path: tasks/manage-hugepages/scheduling-hugepages.md, anchor: api}
+  answer_facts:
+    - "With multiple huge page sizes, all volume mounts must use medium: HugePages-<hugepagesize> (e.g. HugePages-2Mi, HugePages-1Gi)"
+    - "Huge page requests must equal the limits"
+  wrong_version_facts: []
+  evidence: |
+    A pod may consume multiple huge page sizes in a single pod spec. In this case it
+    must use `medium: HugePages-<hugepagesize>` notation for all volume mounts.
+    - Huge page requests must equal the limits. This is the default if limits are
+    specified, but requests are not.
+  check: self-checked
+
+- id: q053
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Can I request a GPU in resources.requests only and leave limits empty?"
+  expected:
+    - {page_path: tasks/manage-gpus/scheduling-gpus.md, anchor: using-device-plugins}
+  answer_facts:
+    - "No: GPUs are specified in limits; you cannot specify GPU requests without limits"
+    - "If both are set, requests and limits must be equal; a limit alone is also used as the request"
+  wrong_version_facts: []
+  evidence: |
+    GPUs are only supposed to be specified in the `limits` section, which means:
+    * You can specify GPU `limits` without specifying `requests`, because
+    Kubernetes will use the limit as the request value by default.
+    * You can specify GPU in both `limits` and `requests` but these two values
+    must be equal.
+    * You cannot specify GPU `requests` without specifying `limits`.
+  check: self-checked
+
+- id: q054
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "I have 7 replicas and a PDB with minAvailable: \"50%\". How many pods have to stay up during a drain, 3 or 4?"
+  expected:
+    - {page_path: tasks/run-application/configure-pdb.md, anchor: rounding-logic-when-specifying-percentages}
+  answer_facts:
+    - "4 Pods: Kubernetes rounds up to the nearest integer"
+  wrong_version_facts: []
+  evidence: |
+    For example, if you have 7 Pods and you set `minAvailable` to `"50%"`, it's not
+    immediately obvious whether that means 3 Pods or 4 Pods must be available. Kubernetes
+    rounds up to the nearest integer, so in this case, 4 Pods must be available.
+  check: self-checked
+
+- id: q055
+  split: holdout
+  kind: version_diff
+  version: v1.37
+  question: "On 1.37, can I just set updateStrategy type Recreate on a StatefulSet, or do I need to turn something on first?"
+  expected:
+    - {page_path: concepts/workloads/controllers/statefulset.md, anchor: recreate}
+  answer_facts:
+    - "Recreate for StatefulSets is alpha in v1.37 and the StatefulSetRecreateStrategy feature gate is disabled by default"
+    - "Enable the StatefulSetRecreateStrategy feature gate on the kube-controller-manager and the kube-apiserver"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [alpha] (feature gate StatefulSetRecreateStrategy, disabled by default)
+    Because this is an alpha feature, you must enable the `StatefulSetRecreateStrategy`
+    feature gate
+    on the kube-controller-manager and the kube-apiserver to use this strategy.
+  check: self-checked
+
+- id: q056
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Is HTTP/2 cleartext (h2c) for httpGet probes usable out of the box in 1.38, or is it still behind a disabled feature gate?"
+  expected:
+    - {page_path: concepts/workloads/pods/probes.md, anchor: http-probes}
+  answer_facts:
+    - "In v1.38 the H2CContainerProbe feature is beta and its feature gate is enabled by default"
+    - "Set protocol: HTTP2 on the httpGet probe; it requires scheme: HTTP"
+  wrong_version_facts:
+    - "v1.37 [alpha]"
+    - "H2CContainerProbe, disabled by default"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate H2CContainerProbe, enabled by default)
+    You can configure an HTTP probe to use HTTP/2 cleartext (h2c) by setting the
+    `protocol` field to `HTTP2`.
+    Setting `protocol: HTTP2` requires `scheme: HTTP` (the default);
+  check: self-checked
+
+- id: q057
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "How much does Amazon EKS charge per hour for a cluster's control plane?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "grep -iE '\\bEKS\\b|elastic kubernetes service' over v1.38 concepts/tasks/setup: 0 hits; 'pric(e|ing)': 1 unrelated hit (Windows Server link). Top search hits are generic control-plane sections with no pricing."
+  check: self-checked
+
+- id: q058
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How many hugepages-1Gi should I give a PostgreSQL pod to get the best performance?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: huge pages are documented, but no sizing advice for any database. grep -i 'postgres' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: manage-hugepages API/before-you-begin, which only describe resource names and rules."
+  check: self-checked
+
+- id: q059
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I set --pod-autoscale-burst on kube-controller-manager so the HPA scales up faster?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Made-up flag. grep -i 'autoscale-burst' over v1.37 concepts/tasks/setup: 0 hits. Top search hits are HPA sections (scale to zero, walkthrough, tolerance) that do not mention such a flag."
+  check: self-checked
+
+- id: q060
+  split: holdout
+  kind: unanswerable
+  version: v1.36
+  question: "What changed in the Job API in Kubernetes 1.40?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Kubernetes 1.40 does not exist at the pinned commits (newest is v1.38). grep -E '1\\.40' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: kubernetes-api API changes, workload-api, Job sections for v1.36."
+  check: self-checked
