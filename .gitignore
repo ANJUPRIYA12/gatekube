@@ -40,3 +40,6 @@ node_modules/
 .DS_Store
 .idea/
 .vscode/
+
+# Private working log (kept local)
+personalreport.md
