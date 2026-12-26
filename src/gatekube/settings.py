@@ -38,6 +38,34 @@ class Settings(BaseSettings):
     llm_tokens_per_minute: int = 8000
     llm_target_tokens_per_call: int = 2000
     llm_cache_dir: str = "llm_cache"
+    # The limits above are from the brief (Groq free tier, 26 Dec 2026). console.groq.com was
+    # not reachable from the build machine, so they are UNVERIFIED; reply headers
+    # (x-ratelimit-*) override the limiter's view at run time.
+    llm_tokens_per_day: int = 200_000
+    # "auto": Groq if GROQ_API_KEY is set, else fake. "fake" | "recorded" | "groq" force a client.
+    llm_mode: str = "auto"
+    llm_record_path: str = "eval/recordings/replies.jsonl"
+    llm_record: bool = False  # wrap the real client and append every reply to llm_record_path
+    llm_timeout_s: float = 60.0
+    llm_max_retries: int = 3  # 429 / 5xx retries per call, then RateLimited / LLMUnavailable
+    llm_max_wait_s: float = 90.0  # longest the queue or a retry-after may make a call wait
+    # Completion caps; prompt budget = llm_target_tokens_per_call - max_tokens.
+    writer_max_tokens: int = 700
+    checker_max_tokens: int = 500
+    # gpt-oss models take reasoning_effort low|medium|high (Groq reasoning docs; unverified
+    # here, see docs/decisions/0012). Low keeps hidden reasoning tokens small.
+    writer_reasoning_effort: str | None = "low"
+    checker_reasoning_effort: str | None = "low"
+    backup_reasoning_effort: str | None = "none"
+    writer_temperature: float = 0.0
+    checker_temperature: float = 0.0
+
+    # Answering
+    writer_prompt_path: str = "prompts/writer.md"
+    checker_prompt_path: str = "prompts/checker.md"
+    widen_top_n: int = 8
+    widen_candidates: int = 40
+    max_question_chars: int = 500
 
     @field_validator("groq_api_key", mode="before")
     @classmethod
