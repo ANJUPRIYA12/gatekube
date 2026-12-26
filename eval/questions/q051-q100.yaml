@@ -292,7 +292,7 @@
   expected: []
   answer_facts: []
   wrong_version_facts: []
-  evidence: "Managed-product question. grep -iE 'autopilot|\\bGKE\\b|\\bSLA\\b' over v1.37 concepts/tasks/setup: 11 hits, none about GKE Autopilot uptime (an image path, VPA 'autopilot' nickname, taint SLA-tier examples). Top search hits: compatibility-version, production control plane, leader migration."
+  evidence: "Managed-product question. grep -iE 'autopilot|\\bGKE\\b|\\bSLA\\b' over v1.37 concepts/tasks/setup: 11 hits, none about GKE Autopilot uptime (image paths, VPA 'autopilot' nickname, taint SLA-tier examples, a GKE load-balancer annotation, GKE auth plugin link, Calico-on-GKE steps). Top search hits: compatibility-version, production control plane, leader migration."
   check: self-checked
 
 - id: q069
