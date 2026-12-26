@@ -41,13 +41,14 @@ anchor, part, text, url). `Section.ref == (page_path, anchor)`.
 
 - `GET /healthz` → `{"status":"ok"}`
 - `GET /search?q=&version=&mode=hybrid_rerank` → `{version, mode, hits:[hit], took_ms}`
-- `POST /ask {"question": str, "version": str}` → (phase 2)
+- `POST /ask {"question": str, "version": str}` → (phase 2; 422 on unknown version or a
+  blank / >500-char question)
   ```json
   {"status": "answered|refused|budget_exhausted|error",
    "version": "v1.37",
    "answer": "text with [1] style citation markers, or null",
    "citations": [{"n": 1, "url": "...", "page_path": "...", "anchor": "...",
-                  "heading_path": ["..."]}],
+                  "heading_path": ["..."], "version": "v1.37"}],   // version: added phase 2
    "closest_sections": [hit],            // always present; shown on refusal/budget
    "attempts": 1,                        // 1 or 2 (widened search)
    "check": {"passed": true, "problems": []},
