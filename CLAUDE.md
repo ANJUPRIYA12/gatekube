@@ -46,3 +46,18 @@ uv run gatekube index                   # chunk, fingerprint, embed, store
 uv run gatekube eval-retrieval          # 4-way retrieval comparison -> eval/results/
 uv run gatekube bench                   # memory + latency in a 512 MB container
 ```
+
+### Quality gate and site (phase 3)
+
+```bash
+uv run gatekube gate --candidate X.json --baseline eval/baselines/live-answer.json  # 0 pass, 1 block, 2 invalid
+uv run gatekube gate-questions --sep ,  # the 20 fixed dev ids the answer gate runs
+uv run gatekube full-run plan|record|status|merge ...   # 80-question run over days (full-eval.yml)
+uv run gatekube budget remaining|charge ...             # daily Groq test-call ledger
+scripts/promote_baseline.sh <result.json>   # real results from main only -> eval/baselines/
+scripts/prove_gate_blocks.sh                # worse prompt must be BLOCKED (real proof needs Groq)
+cd web && npm ci && npm run lint && npm test && npm run build   # Next.js site
+```
+Workflows: `ci.yml` (every change), `answer-gate.yml` (prompt/model/search changes),
+`full-eval.yml` (daily), `prove-gate-blocks.yml` (manual). Deploy steps: `docs/deploy.md`.
+Validate workflows with actionlint before committing.
