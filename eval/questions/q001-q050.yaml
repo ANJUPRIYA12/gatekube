@@ -990,3 +990,255 @@
     The `preventPodSchedulingIfMissing` field defaults to `false` and must be set to `true`
     if you do not want pods to be scheduled on nodes without a CSI driver.
   check: self-checked
+
+# ---- batch 5: q041-q050 ----
+- id: q041
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I need to patch the kernel on a node. How do I move the pods off it safely so PodDisruptionBudgets are respected?"
+  expected:
+    - {page_path: tasks/administer-cluster/safely-drain-node.md, anchor: use-kubectl-drain-to-remove-a-node-from-service}
+  answer_facts:
+    - "Use `kubectl drain` to safely evict all pods from the node before maintenance; it respects PodDisruptionBudgets and graceful termination."
+    - "When kubectl drain returns successfully, all pods (except excluded system pods) have been safely evicted and it is safe to bring the node down."
+    - "Pods that tolerate the node.kubernetes.io/unschedulable taint, or that set nodeName directly, can still run on the drained node."
+  wrong_version_facts: []
+  evidence: |
+    You can use `kubectl drain` to safely evict all of your pods from a
+    node before you perform maintenance on the node (e.g. kernel upgrade,
+    hardware maintenance, etc.). Safe evictions allow the pod's containers
+    to gracefully terminate
+    and will respect the PodDisruptionBudgets you have specified.
+
+    When `kubectl drain` returns successfully, that indicates that all of
+    the pods (except the ones excluded as described in the previous paragraph)
+    have been safely evicted (respecting the desired graceful termination period,
+    and respecting the PodDisruptionBudget you have defined). It is then safe to
+    bring down the node by powering down its physical machine or, if running on a
+    cloud platform, deleting its virtual machine.
+
+    Note: If any new Pods tolerate the `node.kubernetes.io/unschedulable` taint, then those Pods
+    might be scheduled to the node you have drained.
+
+    If you or another API user directly set the `nodeName`
+    field for a Pod (bypassing the scheduler), then the Pod is bound to the specified node
+    and will run there, even though you have drained that node and marked it unschedulable.
+  check: self-checked
+
+- id: q042
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I just enabled encryption at rest for Secrets. Are my existing Secrets encrypted now, or only new ones? How do I encrypt the old ones?"
+  expected:
+    - {page_path: tasks/administer-cluster/encrypt-data.md, anchor: ensure-all-secrets-are-encrypted}
+  answer_facts:
+    - "Only newly written objects are encrypted; existing objects must be rewritten to be encrypted."
+    - "Run `kubectl get secrets --all-namespaces -o json | kubectl replace -f -` to rewrite all Secrets with the same data."
+    - "It is safe to run the command more than once; retry on conflicting-write errors."
+  wrong_version_facts: []
+  evidence: |
+    It's often not enough to make sure that new objects get encrypted: you also want that
+    encryption to apply to the objects that are already stored.
+
+    kubectl get secrets --all-namespaces -o json | kubectl replace -f -
+
+    The command above reads all Secrets and then updates them with the same data, in order to
+    apply server side encryption.
+
+    Note: If an error occurs due to a conflicting write, retry the command.
+    It is safe to run that command more than once.
+  check: self-checked
+
+- id: q043
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Why does kubectl describe node show less allocatable memory than the node's capacity? How is Allocatable calculated?"
+  expected:
+    - {page_path: tasks/administer-cluster/reserve-compute-resources.md, anchor: node-allocatable}
+  answer_facts:
+    - "Allocatable is the amount of compute resources available for pods; the scheduler does not over-subscribe it."
+    - "The kubelet calculates Allocatable by subtracting kubeReserved, systemReserved and the eviction thresholds from Capacity (and, for memory, pre-allocated hugepages)."
+    - "For memory, Capacity is MemTotal from /proc/meminfo, not the physical memory installed."
+  wrong_version_facts: []
+  evidence: |
+    'Allocatable' on a Kubernetes node is defined as the amount of compute resources
+    that are available for pods. The scheduler does not over-subscribe
+    'Allocatable'.
+
+    The `kubelet` calculates 'Allocatable' by subtracting `kubeReserved`,
+    `systemReserved`, and the eviction thresholds from the node's `Capacity`. For
+    `memory`, the `kubelet` also subtracts any pre-allocated hugepages, which the
+    `kubelet` reports as separate `hugepages-<size>` resources.
+
+    Note: For `memory`, the node's `Capacity` is the `MemTotal` value from
+    `/proc/meminfo`, not the physical memory installed in the machine.
+  check: self-checked
+
+- id: q044
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can I change the sizeLimit of a running pod's memory-backed emptyDir (medium: Memory) without restarting it? Is that on by default?"
+  expected:
+    - {page_path: concepts/configuration/manage-resources-containers.md, anchor: memory-backed-emptydir}
+  answer_facts:
+    - "In v1.38 this is beta and enabled by default (feature gate InPlacePodVerticalScalingMemoryBackedVolumes)."
+    - "You can add, modify or remove the sizeLimit of a memory-backed emptyDir on a running Pod via the Pod /resize subresource, without recreating the Pod or restarting containers."
+    - "Without a sizeLimit, the volume may consume up to the pod's memory limit."
+  wrong_version_facts:
+    - "Resizing memory-backed emptyDir is alpha and disabled by default (Kubernetes v1.37 [alpha])."
+  evidence: |
+    Note: FEATURE STATE: Kubernetes v1.38 [beta] (feature gate InPlacePodVerticalScalingMemoryBackedVolumes, enabled by default)
+
+    When the `InPlacePodVerticalScalingMemoryBackedVolumes` feature gate is enabled, you can dynamically add, modify, or remove the `sizeLimit` of a memory-backed (`medium: Memory`) `emptyDir` volume on a running Pod via the Pod `/resize` subresource without requiring Pod recreation or container restarts.
+
+    Caution: If you do not specify a `sizeLimit` for an `emptyDir` volume, that volume may
+    consume up to that pod's memory limit (`Pod.spec.resources.limits.memory` or
+    `Pod.spec.containers[].resources.limits.memory`).
+  check: self-checked
+
+- id: q045
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "Can I use the cluster CA in the kube-root-ca.crt ConfigMap to sign and trust certificates for my own apps?"
+  expected:
+    - {page_path: tasks/tls/managing-tls-in-a-cluster.md, anchor: trusting-tls-in-a-cluster}
+  answer_facts:
+    - "No: the CA in kube-root-ca.crt should only be used to verify internal Kubernetes endpoints (e.g. the kubernetes Service in the default namespace)."
+    - "For workloads, generate a separate CA and distribute its certificate using a ConfigMap your pods can read."
+  wrong_version_facts: []
+  evidence: |
+    Note: Even though the custom CA certificate may be included in the filesystem (in the
+    ConfigMap `kube-root-ca.crt`),
+    you should not use that certificate authority for any purpose other than to verify internal
+    Kubernetes endpoints. An example of an internal Kubernetes endpoint is the
+    Service named `kubernetes` in the default namespace.
+
+    If you want to use a custom certificate authority for your workloads, you should generate
+    that CA separately, and distribute its CA certificate using a
+    ConfigMap that your pods
+    have access to read.
+  check: self-checked
+
+- id: q046
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How long are kubelet client certificates valid, and how do I make the kubelet renew its certificate automatically before it expires?"
+  expected:
+    - {page_path: tasks/tls/certificate-rotation.md, anchor: overview}
+    - {page_path: tasks/tls/certificate-rotation.md, anchor: enabling-client-certificate-rotation}
+  answer_facts:
+    - "By default kubelet certificates are issued with a one-year expiration."
+    - "The kubelet flag --rotate-certificates makes it request a new certificate as the current one approaches expiration."
+    - "kube-controller-manager's --cluster-signing-duration controls how long certificates are issued for."
+  wrong_version_facts: []
+  evidence: |
+    By
+    default, these certificates are issued with a one-year expiration so that they do
+    not need to be renewed too frequently.
+
+    The `kubelet` process accepts an argument `--rotate-certificates` that controls
+    if the kubelet will automatically request a new certificate as the expiration of
+    the certificate currently in use approaches.
+
+    The `kube-controller-manager` process accepts an argument
+    `--cluster-signing-duration`  (`--experimental-cluster-signing-duration` prior to 1.19)
+    that controls how long certificates will be issued for.
+  check: self-checked
+
+- id: q047
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Our clusters run v1.37 and v1.39. Can I use a single kubectl v1.38 binary on Linux for both?"
+  expected:
+    - {page_path: tasks/tools/install-kubectl-linux.md, anchor: before-you-begin}
+  answer_facts:
+    - "kubectl must be within one minor version of the cluster."
+    - "A v1.38 client can communicate with v1.37, v1.38 and v1.39 control planes, so yes."
+  wrong_version_facts: []
+  evidence: |
+    You must use a kubectl version that is within one minor version difference of
+    your cluster. For example, a v1.38 client can communicate
+    with v1.37, v1.38,
+    and v1.39 control planes.
+  check: self-checked
+
+- id: q048
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "My nodes become unstable under memory pressure. The kubelet uses cgroupfs while the OS uses systemd. Which cgroup driver should I use and where do I set it?"
+  expected:
+    - {page_path: setup/production-environment/container-runtimes.md, anchor: systemd-cgroup-driver}
+    - {page_path: setup/production-environment/container-runtimes.md, anchor: cgroup-drivers}
+  answer_facts:
+    - "Using cgroupfs with systemd as init gives two cgroup managers, which can make nodes unstable under resource pressure."
+    - "Use the systemd cgroup driver for both the kubelet (cgroupDriver: systemd in KubeletConfiguration) and the container runtime."
+    - "The kubelet and the container runtime must use the same cgroup driver."
+  wrong_version_facts: []
+  evidence: |
+    In some cases, nodes that are configured to use `cgroupfs` for the
+    kubelet and container runtime, but use `systemd` for the rest of the processes become
+    unstable under resource pressure.
+
+    The approach to mitigate this instability is to use `systemd` as the cgroup driver for
+    the kubelet and the container runtime when systemd is the selected init system.
+
+    cgroupDriver: systemd
+
+    It's critical that the kubelet and the container runtime use the same cgroup
+    driver and are configured the same.
+  check: self-checked
+
+- id: q049
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "The kubelet won't start on my new kubeadm node and I have swap enabled. Do I have to turn swap off?"
+  expected:
+    - {page_path: setup/production-environment/tools/kubeadm/install-kubeadm.md, anchor: swap-configuration}
+  answer_facts:
+    - "By default the kubelet fails to start if swap is detected; swap must be disabled or tolerated."
+    - "To tolerate swap set failSwapOn: false; workloads still get no swap unless swapBehavior is set to something other than NoSwap."
+    - "To disable swap use `sudo swapoff -a` and make it persistent in e.g. /etc/fstab."
+  wrong_version_facts: []
+  evidence: |
+    The default behavior of a kubelet is to fail to start if swap memory is detected on a node.
+    This means that swap should either be disabled or tolerated by kubelet.
+
+    * To tolerate swap, add `failSwapOn: false` to kubelet configuration or as a command line argument.
+      Note: even if `failSwapOn: false` is provided, workloads wouldn't have swap access by default.
+      This can be changed by setting a `swapBehavior`, again in the kubelet configuration file. To use swap,
+      set a `swapBehavior` other than the default `NoSwap` setting.
+
+    * To disable swap, `sudo swapoff -a` can be used to disable swapping temporarily.
+      To make this change persistent across reboots, make sure swap is disabled in
+      config files like `/etc/fstab`, `systemd.swap`, depending how it was configured on your system.
+  check: self-checked
+
+- id: q050
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "What's the biggest cluster Kubernetes is designed for? How many nodes and pods per node can I go up to?"
+  expected:
+    - {page_path: setup/best-practices/cluster-large.md, anchor: ""}
+  answer_facts:
+    - "Up to 5,000 nodes."
+    - "No more than 110 pods per node, 150,000 total pods and 300,000 total containers."
+  wrong_version_facts: []
+  evidence: |
+    Kubernetes v1.38 supports clusters with up to 5,000 nodes. More specifically,
+    Kubernetes is designed to accommodate configurations that meet *all* of the following criteria:
+
+    * No more than 110 pods per node
+    * No more than 5,000 nodes
+    * No more than 150,000 total pods
+    * No more than 300,000 total containers
+  check: self-checked
