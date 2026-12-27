@@ -38,23 +38,36 @@ def stage_metrics(summary: dict, stage_seconds: int) -> dict:
         iters = metrics.get(f"iterations{{stage:{st}}}", {}).get("values", {})
         dropped = metrics.get(f"dropped_iterations{{stage:{st}}}", {}).get("values", {})
         completed = int(iters.get("count", 0))
+        err = failed.get("rate", 0.0)
         out[st] = {
+            # Latency of refused connections is meaningless: hide it when most requests failed.
+            "valid": err < 0.5,
             "target_rps": float(st.removesuffix("rps")),
             "completed_requests": completed,
             "achieved_rps": round(completed / stage_seconds, 3),
             "dropped_iterations": int(dropped.get("count", 0)),
             "error_rate": round(failed.get("rate", 0.0), 4),
-            "p50_ms": _r(dur.get("med")),
-            "p90_ms": _r(dur.get("p(90)")),
-            "p95_ms": _r(dur.get("p(95)")),
-            "p99_ms": _r(dur.get("p(99)")),
-            "max_ms": _r(dur.get("max")),
+            **{
+                k: (_r(dur.get(src)) if err < 0.5 else None)
+                for k, src in [("p50_ms", "med"), ("p90_ms", "p(90)"), ("p95_ms", "p(95)"),
+                               ("p99_ms", "p(99)"), ("max_ms", "max")]
+            },
         }
     return out
 
 
 def _r(v):
     return None if v is None else round(v, 1)
+
+
+LABEL_NOTES = {
+    "pre-fix": "measured against an API image from BEFORE the database connection-pool fix. "
+    "It documents the failure that the fix addresses; it is NOT the project's load-test result.",
+}
+
+
+def _md(v):
+    return "n/a" if v is None else v
 
 
 def git_sha(root: Path) -> str:
@@ -72,12 +85,14 @@ def corpus(root: Path) -> dict:
 
 def to_markdown(doc: dict) -> str:
     m = doc["machine"]
-    lines = [
-        "# Load test: GET /search (no AI model involved)",
-        "",
+    lines = ["# Load test: GET /search (no AI model involved)", ""]
+    if doc.get("label"):
+        lines += [f"> **{doc['label'].upper()}** — {LABEL_NOTES.get(doc['label'], doc['label'])}", ""]
+    lines += [
         f"- Measured at: {doc['measured_at']} (git {doc['git_sha'][:12]})",
         f"- Command: `{doc['command']}`",
-        f"- Image: `{m['image']}` ({m['image_id'][:19]}), container memory limit {m['memory_limit']}, 1 uvicorn worker",
+        f"- Image: `{m['image']}` ({m['image_id'][:19]}), container memory limit {m['memory_limit']}, "
+        "1 uvicorn worker, a fresh container per mode",
         f"- Machine: {m['cpu_model']}, {m['host_cpus']} CPUs, {m['host_mem_total_mb']} MB RAM, "
         f"Docker {m['docker_version']}, kernel {m['kernel']}; load generator {m['k6_image']} on the same host",
         f"- Host load average (1/5/15 min) before: {m.get('host_loadavg_before')}, after: "
@@ -95,18 +110,26 @@ def to_markdown(doc: dict) -> str:
         for st, v in stages.items():
             lines.append(
                 f"| {mode} | {v['target_rps']} | {v['achieved_rps']} | {v['completed_requests']} | "
-                f"{v['dropped_iterations']} | {v['error_rate']} | {v['p50_ms']} | {v['p95_ms']} | "
-                f"{v['p99_ms']} | {v['max_ms']} |"
+                f"{v['dropped_iterations']} | {v['error_rate']} | {_md(v['p50_ms'])} | {_md(v['p95_ms'])} | "
+                f"{_md(v['p99_ms'])} | {_md(v['max_ms'])} |"
             )
-    mem = doc["metrics"]["memory"]
     lines += [
         "",
-        "## Memory (container)",
+        "`n/a` = not meaningful: most requests in that stage failed, so their latency is not reported.",
         "",
-        f"- Peak from `docker stats` samples every 2 s (excludes page cache): {mem['peak_mib_docker_stats']} MiB "
-        f"over {mem['samples']} samples",
-        f"- cgroup peak including page cache: {mem['cgroup_peak_mib_incl_cache']} MiB",
-        f"- OOM killed: {m['oom_killed']}; restarts: {m['container_restarts']}",
+        "## Container state per mode",
+        "",
+        "| mode | peak MiB (docker stats, 2 s samples, excl. cache) | cgroup peak MiB (incl. cache) | "
+        "OOM killed | running at end | top log errors |",
+        "|---|---|---|---|---|---|",
+    ]
+    for mode, c in doc["metrics"]["containers"].items():
+        errs = "; ".join(c["log_errors"]) or "none"
+        lines.append(
+            f"| {mode} | {_md(c['peak_mib_docker_stats'])} | {_md(c['cgroup_peak_mib_incl_cache'])} | "
+            f"{c['oom_killed']} | {c['running_at_end']} | {errs} |"
+        )
+    lines += [
         "",
         "## Notes",
         "",
@@ -127,6 +150,7 @@ def main() -> None:
     ap.add_argument("--work", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--command", required=True)
+    ap.add_argument("--label", default="")
     a = ap.parse_args()
     root = Path(__file__).resolve().parents[1]
     machine = json.loads((a.work / "machine.json").read_text())
@@ -135,11 +159,27 @@ def main() -> None:
     for f in sorted(a.work.glob("search-*.json")):
         mode = f.stem.removeprefix("search-")
         search[mode] = stage_metrics(json.loads(f.read_text()), stage_s)
-    mem = parse_mem((a.work / "mem.txt").read_text().splitlines())
-    peak_cg = machine.get("cgroup_peak_bytes_incl_cache")
+    containers = {}
+    for mode in search:
+        mem = parse_mem((a.work / f"mem-{mode}.txt").read_text().splitlines())
+        c = json.loads((a.work / f"container-{mode}.json").read_text())
+        pk = c.get("cgroup_peak_bytes_incl_cache")
+        errs = a.work / f"errors-{mode}.txt"
+        containers[mode] = {
+            "peak_mib_docker_stats": round(max(mem), 1) if mem else None,
+            "memory_samples": len(mem),
+            "cgroup_peak_mib_incl_cache": round(pk / 2**20, 1) if pk else None,
+            "oom_killed": c["oom_killed"],
+            "running_at_end": c["running_at_end"],
+            "exit_code": c["exit_code"],
+            "log_errors": [" ".join(x.split()) for x in errs.read_text().splitlines()]
+            if errs.exists()
+            else [],
+        }
     now = datetime.now(UTC)
     doc = {
         "kind": "load",
+        "label": a.label or None,
         "measured_at": now.isoformat(timespec="seconds"),
         "git_sha": git_sha(root),
         "llm": "none",
@@ -148,17 +188,14 @@ def main() -> None:
         "machine": machine,
         "metrics": {
             "search": search,
-            "memory": {
-                "peak_mib_docker_stats": round(max(mem), 1) if mem else None,
-                "samples": len(mem),
-                "cgroup_peak_mib_incl_cache": round(peak_cg / 2**20, 1) if peak_cg else None,
-            },
+            "containers": containers,
         },
         "notes": "GET /search only; no AI model is called. Same-host load generator. "
         "/ask not load tested here.",
     }
     a.out.mkdir(parents=True, exist_ok=True)
-    stem = a.out / f"load-{now.date().isoformat()}"
+    suffix = f"-{a.label}" if a.label else ""
+    stem = a.out / f"load-{now.date().isoformat()}{suffix}"
     stem.with_suffix(".json").write_text(json.dumps(doc, indent=2) + "\n")
     stem.with_suffix(".md").write_text(to_markdown(doc))
     print(f"wrote {stem}.json and {stem}.md")
