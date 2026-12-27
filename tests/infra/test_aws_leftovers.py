@@ -59,7 +59,8 @@ def run(tmp_path: Path, scenario: dict, *args: str) -> tuple[int, str, list[str]
     return p.returncode, p.stdout + p.stderr, calls
 
 
-BOTH_REGIONS_ON = {"ec2 describe-regions": "opted-in"}
+LOGGED_IN = {"sts get-caller-identity": "123456789012"}
+BOTH_REGIONS_ON = {**LOGGED_IN, "ec2 describe-regions": "opted-in"}
 
 
 def test_clean_account_passes(tmp_path):
@@ -77,7 +78,7 @@ def test_any_instance_fails_loudly(tmp_path):
 
 
 def test_region_not_enabled_is_skipped(tmp_path):
-    sc = {"ec2 describe-regions": "not-opted-in"}
+    sc = {**LOGGED_IN, "ec2 describe-regions": "not-opted-in"}
     code, out, calls = run(tmp_path, sc)
     assert code == 0, out
     assert "not enabled" in out
@@ -146,3 +147,16 @@ def test_active_session_alone_is_not_a_leftover(tmp_path):
     }
     code, out, _ = run(tmp_path, sc)
     assert code == 0, out
+
+
+def test_failed_login_is_an_error_not_a_clean_report(tmp_path):
+    """Security review F-09: broken credentials must not read as "nothing billable"."""
+    code, out, _ = run(tmp_path, {"ec2 describe-regions": "opted-in"})
+    assert code == 3
+    assert "nothing billable" not in out
+
+
+def test_unknown_region_state_is_an_error(tmp_path):
+    code, out, _ = run(tmp_path, {**LOGGED_IN})  # describe-regions answers nothing
+    assert code == 1
+    assert "could not check region" in out

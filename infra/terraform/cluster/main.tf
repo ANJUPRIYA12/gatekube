@@ -1,5 +1,7 @@
 locals {
-  name = "gatekube-s-${var.session_id}"
+  # Created by the bootstrap stack (infra/terraform/bootstrap/session_boundary.tf).
+  session_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/gatekube-session-boundary"
+  name                 = "gatekube-s-${var.session_id}"
 
   tags = {
     project              = "gatekube"
@@ -9,6 +11,8 @@ locals {
     managed-by           = "terraform"
   }
 }
+
+data "aws_caller_identity" "current" {}
 
 data "aws_availability_zones" "available" {
   state = "available"
@@ -93,6 +97,8 @@ module "eks" {
 
   iam_role_name            = "${local.name}-cluster"
   iam_role_use_name_prefix = false
+  # Required by the deploy role (security review F-01): session roles carry this boundary.
+  iam_role_permissions_boundary = local.session_boundary_arn
 
   addons = {
     vpc-cni = {
@@ -116,8 +122,9 @@ module "eks" {
 
       disk_size = var.node_disk_gb
 
-      iam_role_name            = "${local.name}-node"
-      iam_role_use_name_prefix = false
+      iam_role_name                 = "${local.name}-node"
+      iam_role_use_name_prefix      = false
+      iam_role_permissions_boundary = local.session_boundary_arn
 
       labels = {
         "gatekube/session" = var.session_id

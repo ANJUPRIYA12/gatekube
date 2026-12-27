@@ -30,11 +30,11 @@ ACTIVE=" "   # session ids of running, not-yet-expired sessions (their nodes/dis
 log() { printf '%s\n' "$*"; }
 flag() { FOUND=$((FOUND + 1)); log "  LEFTOVER: $*"; }
 
-region_enabled() { # opt-in regions that are not enabled cannot hold resources
+region_state() { # opted-in | opt-in-not-required | not-opted-in | unknown (call failed)
   local st
   st=$(aws ec2 describe-regions --region ap-south-1 --all-regions --region-names "$1" \
-        --query 'Regions[0].OptInStatus' --output text 2>/dev/null || echo unknown)
-  [[ "$st" == "opted-in" || "$st" == "opt-in-not-required" ]]
+        --query 'Regions[0].OptInStatus' --output text 2>/dev/null) || st=""
+  echo "${st:-unknown}"
 }
 
 expired() { # $1 = RFC 3339 time or empty
@@ -89,8 +89,20 @@ destroy_session() { # $1 region  $2 session id  $3 cluster name
   done
 }
 
+# Security review F-09: if AWS can't be reached, every list call returns nothing and the report
+# would wrongly say "nothing billable". Check the login first and fail loudly.
+if [[ -z "$(aws sts get-caller-identity --query Account --output text 2>/dev/null)" ]]; then
+  log "ERROR: cannot call AWS (credentials or network); nothing was checked"
+  exit 3
+fi
+
 for r in "${REGIONS[@]}"; do
-  if ! region_enabled "$r"; then log "== $r: not enabled for this account, skipped"; continue; fi
+  st=$(region_state "$r")
+  case "$st" in
+    opted-in|opt-in-not-required) ;;
+    not-opted-in) log "== $r: not enabled for this account, skipped"; continue ;;
+    *) flag "could not check region $r (state: $st)"; continue ;;
+  esac
   log "== $r"
 
   # EKS clusters (0.10 USD/h each)

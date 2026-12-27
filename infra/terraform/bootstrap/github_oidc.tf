@@ -8,6 +8,14 @@ locals {
   # Everything a session creates is named gatekube-s-*; the deploy role itself is NOT in that
   # pattern, so the role cannot edit its own permissions.
   session_prefix = "gatekube-s-"
+  # The only managed policies the pinned EKS module (v21.31.0, managed node groups, IPv4, no
+  # auto mode) attaches to its cluster and node roles.
+  eks_managed_policy_arns = [
+    "arn:aws:iam::aws:policy/AmazonEKSClusterPolicy",
+    "arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy",
+    "arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy",
+    "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly",
+  ]
   github_subjects = [
     "repo:${var.github_repository}:environment:${var.github_environment}",
     "repo:${var.github_repository}:environment:${var.github_environment}-cleanup",
@@ -83,6 +91,14 @@ data "aws_iam_policy_document" "deploy" {
     }
   }
 
+  # The boundary on session roles must stay (security review F-01).
+  statement {
+    sid       = "KeepSessionBoundary"
+    effect    = "Deny"
+    actions   = ["iam:DeleteRolePermissionsBoundary"]
+    resources = ["*"]
+  }
+
   # Brief: no NAT gateway, no automatic growth, nothing that bills while idle.
   statement {
     sid    = "NoNatNoGrowthNoPaidExtras"
@@ -107,22 +123,54 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["*"]
   }
 
-  # IAM only for session-owned roles/policies (gatekube-s-*).
+  # IAM only for session-owned roles/policies (gatekube-s-*). Security review F-01: the role
+  # could create a gatekube-s-* role trusting ANY account and attach AdministratorAccess.
+  # Now every session role must carry the permissions boundary below (which allows no IAM or
+  # STS at all), only the EKS-managed policies the module uses may be attached, and the
+  # boundary can't be removed. Read-only and delete actions stay unconditional.
   statement {
-    sid = "SessionIamRoles"
+    sid = "SessionIamReadAndDelete"
     actions = [
-      "iam:CreateRole", "iam:DeleteRole", "iam:GetRole", "iam:TagRole", "iam:UntagRole",
-      "iam:UpdateAssumeRolePolicy", "iam:AttachRolePolicy", "iam:DetachRolePolicy",
-      "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:GetRolePolicy",
-      "iam:ListAttachedRolePolicies", "iam:ListRolePolicies", "iam:ListInstanceProfilesForRole",
-      "iam:CreatePolicy", "iam:DeletePolicy", "iam:GetPolicy", "iam:GetPolicyVersion",
-      "iam:ListPolicyVersions", "iam:CreatePolicyVersion", "iam:DeletePolicyVersion",
+      "iam:DeleteRole", "iam:GetRole", "iam:TagRole", "iam:UntagRole",
+      "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies",
+      "iam:ListInstanceProfilesForRole", "iam:DeletePolicy", "iam:GetPolicy",
+      "iam:GetPolicyVersion", "iam:ListPolicyVersions", "iam:DeletePolicyVersion",
       "iam:TagPolicy", "iam:UntagPolicy",
     ]
     resources = [
       "arn:aws:iam::${local.account_id}:role/${local.session_prefix}*",
       "arn:aws:iam::${local.account_id}:policy/${local.session_prefix}*",
     ]
+  }
+
+  statement {
+    sid = "SessionRolesOnlyWithBoundary"
+    actions = [
+      "iam:CreateRole", "iam:PutRolePermissionsBoundary", "iam:UpdateAssumeRolePolicy",
+      "iam:PutRolePolicy", "iam:DeleteRolePolicy",
+    ]
+    resources = ["arn:aws:iam::${local.account_id}:role/${local.session_prefix}*"]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.session_boundary.arn]
+    }
+  }
+
+  statement {
+    sid       = "AttachOnlyEksManagedPolicies"
+    actions   = ["iam:AttachRolePolicy", "iam:DetachRolePolicy"]
+    resources = ["arn:aws:iam::${local.account_id}:role/${local.session_prefix}*"]
+    condition {
+      test     = "ArnEquals"
+      variable = "iam:PolicyARN"
+      values   = local.eks_managed_policy_arns
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PermissionsBoundary"
+      values   = [aws_iam_policy.session_boundary.arn]
+    }
   }
 
   statement {

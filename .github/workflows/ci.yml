@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -40,6 +42,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -63,6 +67,8 @@ jobs:
       DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -87,6 +93,8 @@ jobs:
       DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -141,6 +149,8 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -150,3 +160,18 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # Both Terraform stacks: fmt, init (no backend), validate, tests with a mocked AWS provider.
+  # Needs no AWS account or credentials and creates nothing.
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: scripts/tf-check.sh

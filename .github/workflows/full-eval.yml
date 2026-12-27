@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # commit the finished result to eval/results on main
+  contents: read # only the small `publish` job below may write (security review F-05)
   actions: read # count today's Groq calls from other runs' artifacts
 
 concurrency:
@@ -40,6 +40,8 @@ jobs:
   full-eval:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      publish: ${{ steps.publish.outputs.publish }}
     services:
       postgres:
         image: pgvector/pgvector:pg17
@@ -52,6 +54,8 @@ jobs:
           --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
@@ -159,18 +163,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-      - name: Publish the finished real result (main only)
+      - name: Hand the finished real result to the publish job (main only)
+        id: publish
         if: steps.merge.outputs.complete == 'true' && steps.mode.outputs.llm == 'groq' && github.ref == 'refs/heads/main'
         run: |
-          dest="eval/results/answer-full-$(date -u +%F).json"
-          cp out/answer-full.json "$dest"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$dest"
-          git commit -m "eval: publish full 80-question dev run ($(date -u +%F))"
-          git push
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          # The result is in the uploaded artifact; start a new full run next time.
           rm -f eval/state/full-run.json eval/state/slice-*.json && touch eval/state/.keep
-          echo "Published \`$dest\`; the next run starts a new full run." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save run state
         if: always() && steps.mode.outputs.llm == 'groq'
@@ -178,3 +177,35 @@ jobs:
         with:
           path: eval/state
           key: full-run-${{ github.run_id }}
+
+  # The only job with write access. It runs no project code and no dependencies: it downloads
+  # the result artifact, checks it is a real result, commits it and pushes (security review F-05).
+  publish:
+    needs: full-eval
+    if: needs.full-eval.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: full-eval-groq
+          path: dl
+      - name: Validate and commit
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          d = json.load(open("dl/out/answer-full.json"))
+          if d.get("llm") != "groq":
+              sys.exit("refusing to publish a result that is not from Groq")
+          PY
+          dest="eval/results/answer-full-$(date -u +%F).json"
+          cp dl/out/answer-full.json "$dest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          git commit -m "eval: publish full 80-question dev run ($(date -u +%F))"
+          git push
+          echo "Published \`$dest\`." >> "$GITHUB_STEP_SUMMARY"

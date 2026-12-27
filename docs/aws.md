@@ -146,6 +146,13 @@ Keep the local `terraform.tfstate` of this stack safe (it is git-ignored).
   (the bootstrap region), `AWS_OWNER_TAG`.
 - **Environments**: `aws` (add yourself as required reviewer: every paid session needs your
   click) and `aws-cleanup` (no reviewer: teardown and the reaper must never wait for a human).
+- **Required for both environments** (security review F-03): Settings → Environments → each
+  environment → *Deployment branches and tags* → **Selected branches: `main` only**, and protect
+  `main` (pull request + review, no direct pushes). Otherwise anyone with push access could
+  run a workflow on another branch with `environment: aws-cleanup`, which has no reviewer, and
+  get the deploy role. The permissions boundary (F-01) stops that from becoming an account
+  takeover, but not from costing money. Planned improvement: a separate cleanup role that can
+  only describe and delete.
 - Make the GHCR package `gatekube-api` **public** after the first push (public packages are
   free; the cluster then pulls without credentials).
 
