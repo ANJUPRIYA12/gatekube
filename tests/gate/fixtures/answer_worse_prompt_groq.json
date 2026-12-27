@@ -1,0 +1,19 @@
+{
+  "kind": "answer",
+  "measured_at": "2026-12-21T10:00:00Z",
+  "git_sha": "ccccccc",
+  "llm": "groq",
+  "corpus": {"v1.38": "c38", "v1.37": "c37", "v1.36": "c36"},
+  "question_ids": ["q001", "q002", "q003", "q004", "q005"],
+  "metrics": {
+    "answer_correct_rate": 0.60,
+    "citation_valid_rate": 0.40,
+    "wrong_version_rate": 0.20,
+    "refusal_correct_rate": 0.25,
+    "false_refusal_rate": 0.00,
+    "p50_latency_ms": 1400,
+    "p95_latency_ms": 2900,
+    "tokens_per_question": 3000
+  },
+  "notes": "HAND-MADE TEST FIXTURE: shape of a run with a prompt that drops the citation rule and encourages guessing"
+}

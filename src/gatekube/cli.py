@@ -6,6 +6,7 @@ import json
 import platform
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -190,6 +191,189 @@ def eval_answers(
     if res.get("stopped"):
         typer.echo(f"stopped: {res['stopped']}; pending {len(res['pending'])} questions")
     typer.echo(f"saved {out_files['json']} and {out_files['md']}")
+
+
+@app.command()
+def gate(
+    candidate: Annotated[Path, typer.Option(help="result JSON of the change being tested")],
+    baseline: Annotated[Path, typer.Option(help="result JSON of the live version")],
+    config: Annotated[Path, typer.Option(help="thresholds")] = Path("config/gate.yaml"),
+    summary: Annotated[Path | None, typer.Option(help="also append Markdown here")] = None,
+) -> None:
+    """Block (exit 1) if the candidate is worse than the baseline; exit 2 if not comparable."""
+    from gatekube.gate import compare, exit_code, load_config, load_result, render
+
+    rep = compare(load_result(candidate), load_result(baseline), load_config(config))
+    typer.echo(render(rep))
+    if summary is not None:
+        with summary.open("a") as f:
+            f.write(render(rep, markdown=True) + "\n")
+    raise typer.Exit(exit_code(rep))
+
+
+@app.command("gate-questions")
+def gate_questions(
+    questions: Annotated[Path, typer.Option(help="question YAML folder")] = Path("eval/questions"),
+    config: Annotated[Path, typer.Option()] = Path("config/gate.yaml"),
+    sep: Annotated[str, typer.Option(help="separator between ids")] = "\n",
+) -> None:
+    """Print the fixed dev question ids the answer gate runs (never holdout)."""
+    from gatekube.gate import load_config, load_questions, select_gate_questions
+
+    ids = select_gate_questions(load_questions(questions), load_config(config))
+    typer.echo(sep.join(ids))
+
+
+# --- multi-day full run and the shared daily Groq test budget (phase 3) -----------------
+
+full_run_app = typer.Typer(no_args_is_help=True, help="The 80-question dev run, over days.")
+budget_app = typer.Typer(no_args_is_help=True, help="Daily Groq test-call ledger.")
+app.add_typer(full_run_app, name="full-run")
+app.add_typer(budget_app, name="budget")
+
+CODE_UNDER_TEST = (
+    "prompts",
+    "src/gatekube/llm",
+    "src/gatekube/answer",
+    "src/gatekube/search",
+    "src/gatekube/settings.py",
+    "config",
+)
+
+
+def _read_json(p: Path) -> dict | None:
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def _write_json(p: Path, data: dict) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data, indent=2) + "\n")
+
+
+@full_run_app.command("plan")
+def full_run_plan(
+    state: Annotated[Path, typer.Option()],
+    max_questions: Annotated[int, typer.Option(help="questions allowed today")],
+    git_sha: Annotated[str, typer.Option()],
+    questions: Annotated[Path, typer.Option()] = Path("eval/questions"),
+) -> None:
+    """Start (or continue) the run and print today's question ids, comma-separated."""
+    from gatekube.fullrun import code_fingerprint, new_state, next_slice
+    from gatekube.gate import load_questions
+
+    fp = code_fingerprint(list(CODE_UNDER_TEST))
+    st = _read_json(state)
+    if st is not None and st.get("code_fingerprint") != fp:
+        typer.echo("code under test changed since the run started: starting a new run", err=True)
+        st = None
+    if st is None:
+        dev = [q["id"] for q in load_questions(questions) if q.get("split") == "dev"]
+        st = new_state(dev, git_sha=git_sha, code_fp=fp, now=_now())
+        for old in state.parent.glob("slice-*.json"):
+            old.unlink()
+    _write_json(state, st)
+    typer.echo(",".join(next_slice(st, max_questions)))
+
+
+@full_run_app.command("record")
+def full_run_record(
+    state: Annotated[Path, typer.Option()],
+    ids: Annotated[str, typer.Option(help="comma-separated ids that were run")],
+    result: Annotated[Path, typer.Option()],
+) -> None:
+    """Add a finished slice to the run (the result file is copied next to the state)."""
+    import shutil
+
+    from gatekube.fullrun import record_slice
+
+    st = json.loads(state.read_text())
+    dest = state.parent / f"slice-{len(st['slices']) + 1:02d}.json"
+    record_slice(st, ids.split(","), dest.name, json.loads(result.read_text()))
+    shutil.copyfile(result, dest)
+    _write_json(state, st)
+    done = sum(len(s["ids"]) for s in st["slices"])
+    typer.echo(f"recorded {dest.name}: {done}/{len(st['question_ids'])} questions done")
+
+
+@full_run_app.command("status")
+def full_run_status(state: Annotated[Path, typer.Option()]) -> None:
+    """Print `complete=true|false` (GITHUB_OUTPUT format)."""
+    from gatekube.fullrun import is_complete
+
+    st = _read_json(state)
+    typer.echo(f"complete={'true' if st and is_complete(st) else 'false'}")
+
+
+@full_run_app.command("merge")
+def full_run_merge(
+    state: Annotated[Path, typer.Option()],
+    out: Annotated[Path, typer.Option()],
+) -> None:
+    """Merge a complete run's slices into one answer result file."""
+    from gatekube.fullrun import is_complete, merge_slices
+
+    st = json.loads(state.read_text())
+    if not is_complete(st):
+        typer.echo("run is not complete yet", err=True)
+        raise typer.Exit(3)
+    results = [json.loads((state.parent / s["result"]).read_text()) for s in st["slices"]]
+    merged = merge_slices(results, git_sha=st["git_sha"], now=_now())
+    merged["full_run"] = {k: st[k] for k in ("started_at", "code_fingerprint")}
+    _write_json(out, merged)
+    typer.echo(f"saved {out}")
+
+
+@budget_app.command("remaining")
+def budget_remaining(
+    ledger: Annotated[Path, typer.Option()],
+    cap: Annotated[int | None, typer.Option(help="default: LLM_DAILY_BUDGET_TESTS")] = None,
+) -> None:
+    """Print how many test calls per model are left today (UTC)."""
+    from gatekube.fullrun import remaining_calls
+
+    cap = get_settings().llm_daily_budget_tests if cap is None else cap
+    typer.echo(remaining_calls(_read_json(ledger), _now()[:10], cap))
+
+
+@budget_app.command("charge")
+def budget_charge(
+    ledger: Annotated[Path, typer.Option()],
+    result: Annotated[Path, typer.Option()],
+    worst_per_question: Annotated[int, typer.Option()] = 2,
+) -> None:
+    """Charge the calls a finished run used to today's ledger."""
+    from gatekube.fullrun import calls_used, charge
+
+    r = json.loads(result.read_text())
+    n = len(r.get("question_ids") or []) or int((r.get("metrics") or {}).get("n", 0))
+    used = calls_used(r, n_questions=n, worst_per_question=worst_per_question)
+    led = charge(_read_json(ledger), _now()[:10], used)
+    _write_json(ledger, led)
+    typer.echo(f"charged {used} calls; today {led['date']} total {led['calls']}")
+
+
+@app.command("promote-baseline")
+def promote_baseline(
+    result: Annotated[Path, typer.Argument(help="a real result JSON measured on main")],
+    dest: Annotated[Path, typer.Option()] = Path("eval/baselines"),
+) -> None:
+    """Make a real result from main the live baseline (eval/baselines/live-<kind>.json)."""
+    import os
+    import subprocess
+
+    from gatekube.gate import PromotionError, load_result, promote
+
+    def git(*a: str) -> str:
+        cmd = ["git", *a]
+        return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip()  # noqa: S603
+
+    branch = os.environ.get("GITHUB_REF_NAME") or git("rev-parse", "--abbrev-ref", "HEAD")
+    try:
+        out = promote(load_result(result), branch, git("rev-parse", "HEAD"), dest, _now())
+    except PromotionError as e:
+        typer.echo(f"refused: {e}", err=True)
+        raise typer.Exit(1) from e
+    typer.echo(f"promoted {result} -> {out}; commit it on main with the result file")
 
 
 if __name__ == "__main__":

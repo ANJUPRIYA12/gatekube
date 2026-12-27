@@ -171,7 +171,7 @@ def main() -> None:
             "memory_limit": a.memory,
             "cpu_limit": a.cpus or "none (shares host CPUs)",
             "host": f"{platform.machine()}, {os.cpu_count()} CPUs, cloud dev container",
-                  "load_avg_1_5_15_at_end": [round(x, 2) for x in os.getloadavg()],
+            "load_avg_1_5_15_at_end": [round(x, 2) for x in os.getloadavg()],
             "db": "Postgres 17 + pgvector in a separate container (not counted)",
             "questions": len(qs),
             "runs": a.runs,
@@ -212,8 +212,8 @@ def main() -> None:
         "",
         f"Image `{a.image}` ({res['setup']['image_size_mib']} MiB), memory limit "
         f"{a.memory}, CPU limit: {res['setup']['cpu_limit']}. Host: {res['setup']['host']}, "
-          f"load average at end {res['setup']['load_avg_1_5_15_at_end']} (other work shares "
-          "these CPUs, which inflates latency). "
+        f"load average at end {res['setup']['load_avg_1_5_15_at_end']} (other work shares "
+        "these CPUs, which inflates latency). "
         f"{len(qs)} questions × {a.runs} runs per mode, sequential, after 5 warm-up "
         "questions. LLM: none (search only).",
         "",

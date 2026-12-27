@@ -1,0 +1,175 @@
+# Answer gate: runs the 20 fixed dev questions through the full answer pipeline and gates
+# the result against the live answer baseline. Only on changes that can change answers
+# (prompts, models/settings, LLM client, answer graph, search, config), because every run
+# spends real Groq calls from the 60/day test budget.
+#
+# Without the GROQ_API_KEY secret (e.g. pull requests from forks) it runs with the fake
+# client: that checks the MECHANICS only, is labelled "NOT a quality result", and never
+# passes or fails on quality.
+name: answer-gate
+
+on:
+  pull_request:
+    paths:
+      - "prompts/**"
+      - "src/gatekube/llm/**"
+      - "src/gatekube/answer/**"
+      - "src/gatekube/search/**"
+      - "src/gatekube/settings.py"
+      - "config/**"
+      - ".github/workflows/answer-gate.yml"
+  push:
+    branches: [main]
+    paths:
+      - "prompts/**"
+      - "src/gatekube/llm/**"
+      - "src/gatekube/answer/**"
+      - "src/gatekube/search/**"
+      - "src/gatekube/settings.py"
+      - "config/**"
+      - ".github/workflows/answer-gate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # count today's Groq calls from other runs' artifacts
+
+# One Groq-using run at a time across ALL workflows (shared daily budget, shared rate limits).
+concurrency:
+  group: groq-tests
+  cancel-in-progress: false
+
+env:
+  HF_HUB_DISABLE_XET: "1"
+  EMBED_MODEL: BAAI/bge-small-en-v1.5
+  RERANK_MODEL: Xenova/ms-marco-MiniLM-L-6-v2
+  MODEL_CACHE_DIR: .cache/models
+  UV_PYTHON: "3.13"
+  DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+  GATE_QUESTIONS: 20
+  WORST_CALLS_PER_QUESTION: 2
+
+jobs:
+  answer-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: gatekube
+          POSTGRES_PASSWORD: gatekube
+          POSTGRES_DB: gatekube
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra models
+
+      - name: Real or fake model client?
+        id: mode
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          # Only tests whether the secret is set; its value is never printed.
+          if [ -n "$GROQ_API_KEY" ]; then echo "llm=groq" >> "$GITHUB_OUTPUT"; else echo "llm=fake" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Not a quality result (fake client)
+        if: steps.mode.outputs.llm == 'fake'
+        run: |
+          {
+            echo "## NOT a quality result"
+            echo "No GROQ_API_KEY secret: this run uses the fake model client. It checks that the"
+            echo "pipeline and the gate run end to end. Its numbers say nothing about quality and"
+            echo "the gate verdict is not used to pass or fail this job."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Gate questions (20 fixed dev ids, never holdout)
+        id: questions
+        run: |
+          ids=$(uv run gatekube gate-questions --sep ,)
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+          echo "Gate questions: \`$ids\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Daily Groq test budget
+        id: budget
+        if: steps.mode.outputs.llm == 'groq'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          scripts/groq_calls_today.sh "$RUNNER_TEMP/today.json"
+          remaining=$(uv run gatekube budget remaining --ledger "$RUNNER_TEMP/today.json")
+          need=$((GATE_QUESTIONS * WORST_CALLS_PER_QUESTION))
+          echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
+          echo "Groq test calls left today: $remaining (this run may need up to $need)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$remaining" -lt "$need" ]; then
+            echo "::error::Not enough Groq test budget left today ($remaining < $need). The gate did not run, so this change is NOT approved. Re-run after 00:00 UTC."
+            exit 1
+          fi
+
+      - name: Build the search index
+        uses: ./.github/actions/build-index
+        with:
+          db-container: ${{ job.services.postgres.id }}
+
+      - name: Run the 20 gate questions
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LLM_DAILY_BUDGET_TESTS: ${{ steps.budget.outputs.remaining || '60' }}
+        run: scripts/run_answer_eval.sh "${{ steps.questions.outputs.ids }}" out/answer-gate.json
+
+      - name: Charge today's Groq budget
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/answer-gate.json') != ''
+        run: uv run gatekube budget charge --ledger out/groq-calls.json --result out/answer-gate.json
+
+      - name: Upload Groq call count
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/groq-calls.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: groq-calls
+          path: out/groq-calls.json
+          retention-days: 3
+
+      - name: Gate (real run)
+        if: steps.mode.outputs.llm == 'groq'
+        run: |
+          baseline=eval/baselines/live-answer.json
+          if [ ! -f "$baseline" ]; then
+            echo "::notice::No live answer baseline yet: result uploaded, gate skipped. Promote a real run from main (eval/baselines/README.md)."
+            echo "**Gate skipped:** no live answer baseline yet." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          uv run gatekube gate --candidate out/answer-gate.json --baseline "$baseline" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Gate mechanics only (fake run, not a quality verdict)
+        if: steps.mode.outputs.llm == 'fake'
+        run: |
+          # 1) The gate runs end to end on a real result file (compared with itself -> PASS).
+          uv run gatekube gate --candidate out/answer-gate.json --baseline out/answer-gate.json \
+            --summary "$GITHUB_STEP_SUMMARY"
+          # 2) A fake result must never be comparable with a real baseline (exit 2 = INVALID).
+          baseline=eval/baselines/live-answer.json
+          if [ -f "$baseline" ]; then
+            set +e
+            uv run gatekube gate --candidate out/answer-gate.json --baseline "$baseline"
+            code=$?
+            set -e
+            if [ "$code" -ne 2 ]; then
+              echo "::error::fake result vs real baseline should be INVALID (exit 2), got $code"
+              exit 1
+            fi
+          fi
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: answer-gate-${{ steps.mode.outputs.llm }}
+          path: out/answer-gate.json
+          if-no-files-found: ignore
+          retention-days: 30
