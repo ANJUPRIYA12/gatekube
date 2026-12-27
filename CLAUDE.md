@@ -45,4 +45,15 @@ uv run gatekube fetch                   # download pinned docs into data/
 uv run gatekube index                   # chunk, fingerprint, embed, store
 uv run gatekube eval-retrieval          # 4-way retrieval comparison -> eval/results/
 uv run gatekube bench                   # memory + latency in a 512 MB container
+
+# Phase 4: Kafka page updates
+docker compose up -d kafka              # apache/kafka KRaft single node on localhost:9092
+uv run pytest -m integration            # includes tests/integration/test_kafka.py (skips w/o broker)
+uv run gatekube poll [--version v1.38] [--since-commit SHA] [--to-commit SHA] [--dry-run]
+uv run gatekube consume [--idle-exit N] # apply updates; 3 attempts then gatekube.page-updates.dlq
+uv run gatekube replay-dlq | dlq-list | send-update | publish-raw | db-digest
+
+# Phase 4: Kubernetes (Helm + kind)
+helm lint --strict deploy/helm/gatekube -f deploy/helm/gatekube/values-kind.yaml
+docker build -t gatekube-api:ci . && scripts/kind-e2e.sh   # kind e2e incl. canary rollback
 ```
