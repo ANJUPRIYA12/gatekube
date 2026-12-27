@@ -84,9 +84,24 @@ stage_up() {
 
   log "helm install (index job runs as a post-install hook)"
   # shellcheck disable=SC2046
-  helm upgrade --install "$REL" "$CHART" -n "$NS" $(values_args) --wait --timeout 20m
+  # Helm 4's --wait watcher can't read an Argo Rollout's status (it stays "Unknown" until the
+  # timeout), so Helm waits only for the hooks (the index job) and we wait for the API ourselves.
+  helm upgrade --install "$REL" "$CHART" -n "$NS" $(values_args) --wait=hookOnly --timeout 20m
+  wait_api_ready
   k get pods -o wide
   k logs job/$REL-gatekube-index --tail=25 || true
+}
+
+wait_api_ready() { # Deployment (rollout off) or Argo Rollout reaching Healthy
+  if k get rollout "$REL-gatekube-api" >/dev/null 2>&1; then
+    for _ in $(seq 120); do
+      phase=$(k get rollout "$REL-gatekube-api" -o jsonpath='{.status.phase}')
+      [ "$phase" = Healthy ] && { echo "rollout Healthy"; return 0; }
+      sleep 5
+    done
+    echo "rollout not Healthy after 10m (phase=$phase)"; return 1
+  fi
+  k rollout status "deploy/$REL-gatekube-api" --timeout=600s
 }
 
 stage_smoke() {

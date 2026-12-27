@@ -21,7 +21,7 @@ app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 
 {{- define "gatekube.image" -}}
-{{ .Values.image.repository }}:{{ .Values.image.tag }}
+{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}
 {{- end -}}
 
 {{- define "gatekube.kafkaBootstrap" -}}
