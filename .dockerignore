@@ -10,3 +10,10 @@ web
 .env
 .env.*
 personalreport.md
+# Never in the build context (security review CFG-01): private notes, agent files, infra state.
+notes
+.claude
+infra
+models
+**/.terraform
+**/*.tfstate*
