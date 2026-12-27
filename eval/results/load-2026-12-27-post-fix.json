@@ -1,0 +1,135 @@
+{
+  "kind": "load",
+  "label": "post-fix",
+  "measured_at": "2026-12-27T02:13:32+00:00",
+  "git_sha": "e16eb65fc9f9b2aee0a0f5916060bd419f351b6a",
+  "llm": "none",
+  "corpus": {
+    "v1.38": "0efa660f0f281d34ef268eb54c2d8bd5d333a4dd",
+    "v1.37": "d443828423edf828d2ce50f05c2d394357c99bf9",
+    "v1.36": "48085192be509fff40d1372c2e228e221af55448"
+  },
+  "command": "LABEL=post-fix loadtest/run-local.sh gatekube-api:dev (PORT=18080 MEMORY=512m STAGE_SECONDS=60 RERANK_RATES=0.5,1,2 HYBRID_RATES=5,10,20)",
+  "machine": {
+    "image": "gatekube-api:dev",
+    "image_id": "sha256:fad045a9e853228c441546f96f0fe1010199c1372fdb5beae284fd24bcabbe13",
+    "memory_limit": "512m",
+    "workers": 1,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "host_cpus": 4,
+    "host_mem_total_mb": 16087,
+    "docker_version": "29.10.2",
+    "k6_image": "grafana/k6:2.4.0",
+    "host_loadavg_before": "1.96 2.89 2.94",
+    "host_loadavg_after": "2.74 2.66 2.81",
+    "kernel": "6.18.44-fc-v5705",
+    "stage_seconds": 60
+  },
+  "metrics": {
+    "search": {
+      "hybrid": {
+        "5rps": {
+          "valid": true,
+          "target_rps": 5.0,
+          "completed_requests": 300,
+          "achieved_rps": 5.0,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 40.4,
+          "p90_ms": 55.8,
+          "p95_ms": 59.3,
+          "p99_ms": 66.0,
+          "max_ms": 76.4
+        },
+        "10rps": {
+          "valid": true,
+          "target_rps": 10.0,
+          "completed_requests": 601,
+          "achieved_rps": 10.017,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 39.1,
+          "p90_ms": 54.4,
+          "p95_ms": 58.5,
+          "p99_ms": 66.4,
+          "max_ms": 70.8
+        },
+        "20rps": {
+          "valid": true,
+          "target_rps": 20.0,
+          "completed_requests": 1201,
+          "achieved_rps": 20.017,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 41.3,
+          "p90_ms": 62.6,
+          "p95_ms": 71.8,
+          "p99_ms": 84.3,
+          "max_ms": 116.3
+        }
+      },
+      "hybrid_rerank": {
+        "0.5rps": {
+          "valid": true,
+          "target_rps": 0.5,
+          "completed_requests": 30,
+          "achieved_rps": 0.5,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 718.0,
+          "p90_ms": 866.0,
+          "p95_ms": 932.5,
+          "p99_ms": 1036.9,
+          "max_ms": 1075.0
+        },
+        "1rps": {
+          "valid": true,
+          "target_rps": 1.0,
+          "completed_requests": 61,
+          "achieved_rps": 1.017,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 691.1,
+          "p90_ms": 806.2,
+          "p95_ms": 810.2,
+          "p99_ms": 920.6,
+          "max_ms": 994.2
+        },
+        "2rps": {
+          "valid": true,
+          "target_rps": 2.0,
+          "completed_requests": 111,
+          "achieved_rps": 1.85,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 14287.1,
+          "p90_ms": 19381.6,
+          "p95_ms": 20103.5,
+          "p99_ms": 20414.8,
+          "max_ms": 20446.2
+        }
+      }
+    },
+    "containers": {
+      "hybrid": {
+        "peak_mib_docker_stats": 462.7,
+        "memory_samples": 63,
+        "cgroup_peak_mib_incl_cache": 473.1,
+        "oom_killed": false,
+        "running_at_end": true,
+        "exit_code": 0,
+        "log_errors": []
+      },
+      "hybrid_rerank": {
+        "peak_mib_docker_stats": 488.9,
+        "memory_samples": 70,
+        "cgroup_peak_mib_incl_cache": 498.9,
+        "oom_killed": false,
+        "running_at_end": true,
+        "exit_code": 0,
+        "log_errors": []
+      }
+    }
+  },
+  "notes": "GET /search only; no AI model is called. Same-host load generator. /ask not load tested here."
+}

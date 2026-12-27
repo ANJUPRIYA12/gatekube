@@ -96,17 +96,16 @@ linked here as they are written.
 
 ## Results
 
-To be filled from `eval/results/`. Only measured files are linked; no number is written here by
-hand.
+Only measured files are linked. Numbers below are copied from those files.
 
 | what | file | status |
 |---|---|---|
 | Index build (sections, reuse across versions, timings) | [`eval/results/index-2026-12-26-5220new.json`](../eval/results/index-2026-12-26-5220new.json) | measured |
-| Retrieval comparison (4 modes) | `eval/results/retrieval-*.json` | to be filled from eval/results |
-| Memory and latency in a 512 MB container | `eval/results/bench-*.json` | to be filled from eval/results |
+| Retrieval comparison (4 modes, 50 questions) | [`eval/results/retrieval-2026-12-26.md`](../eval/results/retrieval-2026-12-26.md) | measured: hit@5 keyword 0.38, vector 0.82, hybrid 0.74, hybrid+rerank 0.92 |
+| Memory and latency in a 512 MB container | [`eval/results/bench-2026-12-27.md`](../eval/results/bench-2026-12-27.md) | measured: no OOM, peak 492.6 MiB; hybrid+rerank p50 865 ms (shared CPU) |
 | Answer quality (dev 80, holdout 20) | `eval/results/answer-*.json` | to be filled from eval/results (needs Groq key) |
-| Quality gate blocks a worse prompt | CI run link | to be filled |
-| /search load test | [`eval/results/load-2026-12-27-pre-fix.md`](../eval/results/load-2026-12-27-pre-fix.md) | **pre-fix only** — documents a memory and a concurrency bug; final run after the fix is to be filled from eval/results |
+| Quality gate blocks a worse prompt | CI run link | not run (needs the repo on GitHub and a Groq key); mechanics checked locally with the fake client only |
+| /search load test | [`eval/results/load-2026-12-27-post-fix.md`](../eval/results/load-2026-12-27-post-fix.md) (before the fix: [`pre-fix`](../eval/results/load-2026-12-27-pre-fix.md)) | measured: 0 errors, no OOM; hybrid 20 req/s p95 72 ms; hybrid+rerank 1 req/s p95 810 ms, 2 req/s is past capacity (queues, p50 14 s) |
 | /ask load test (recorded AI replies) | `eval/results/load-ask-*.md` | not measured |
 | Canary: good promoted, bad rolled back (EKS) | `canary-evidence-<run>` artifact | not run (needs the user's AWS account) |
 | AWS cost per session (from the bill) | `eval/results/aws-sessions.md` | not measured |
@@ -118,5 +117,8 @@ hand.
   ~461 MiB, so overlapping rerank requests are the likely cause (not yet proven) and that the
   API returned **HTTP 500 on ~3 % of requests at 20 req/s** because one database connection was
   shared between threads. Single-request benchmarks had not shown either.
-- The API process **exits at start-up if the database is unreachable** (observed in the
+- The API process **exited at start-up if the database was unreachable** (observed in the
   database-down demo), instead of starting and reporting "not ready".
+- **Fixed** (decision 0009): one DB connection per thread, at most 4 requests working at once
+  (others wait, then 503), one model run at a time, 503 when the DB is down, `/readyz` for
+  readiness. The re-run load test had 0 errors and no OOM.
