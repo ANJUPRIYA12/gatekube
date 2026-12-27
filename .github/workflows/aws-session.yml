@@ -1,0 +1,352 @@
+# One 4-hour AWS EKS demo session (phase 5): create -> deploy -> canary demo -> ALWAYS destroy.
+#
+# Cost guard rails (docs/aws.md, docs/decisions/0040-0045):
+#   * budget alert exists before this can run (bootstrap stack, applied by hand first)
+#   * 2 x m7i-flex.large fixed, public subnets, no NAT gateway, no LoadBalancer, no autoscaling
+#   * hard time limit: session job 190 min + teardown job 40 min < 4 h, plus an hourly reaper
+#     (aws-nightly-leftovers.yml) that destroys any cluster whose session-expires-at has passed
+#   * every rollout / rollback demo uses RECORDED AI replies (LLM_MODE=recorded): no Groq key here
+#
+# Repository variables needed (Settings -> Secrets and variables -> Actions -> Variables):
+#   AWS_DEPLOY_ROLE_ARN, TF_STATE_BUCKET, TF_STATE_REGION, AWS_OWNER_TAG
+# GitHub environments needed: "aws" (add yourself as required reviewer) and "aws-cleanup".
+name: aws-session
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: AWS region (Hyderabad first; Mumbai if Hyderabad cannot be enabled)
+        type: choice
+        options: [ap-south-2, ap-south-1]
+        default: ap-south-2
+      action:
+        description: What to run in the session
+        type: choice
+        options: [demo]
+        default: demo
+      kubernetes_version:
+        description: EKS version (must be in STANDARD support; checked before apply)
+        type: string
+        default: "1.37"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-session # one session at a time, never cancel a running one (it must tear down)
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.17.3
+  HELM_VERSION: v4.3.3
+  KUBECTL_VERSION: v1.37.4
+  ARGO_ROLLOUTS_VERSION: v1.11.0
+  ARGO_ROLLOUTS_CHART: 2.44.2
+  PROMETHEUS_CHART: 31.3.1
+  SESSION_ID: ${{ github.run_id }}
+  REGION: ${{ inputs.region }}
+  IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/gatekube-api
+  NAMESPACE: gatekube
+  RELEASE: gatekube
+  # Chart contract assumptions (reconcile with deploy/helm/gatekube if they differ):
+  ROLLOUT_NAME: gatekube
+  API_SERVICE_URL: http://gatekube.gatekube.svc.cluster.local:8000
+  PG_POD_SELECTOR: app.kubernetes.io/component=postgres
+
+jobs:
+  # ------------------------------------------------------------------------------------------
+  # Everything that does not need AWS runs first, so the paid clock starts as late as possible.
+  # ------------------------------------------------------------------------------------------
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env: {POSTGRES_USER: gatekube, POSTGRES_PASSWORD: gatekube, POSTGRES_DB: gatekube}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the good image (two tags -> two real rollouts)
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPO }}:s${{ env.SESSION_ID }}-good-a
+            ${{ env.IMAGE_REPO }}:s${{ env.SESSION_ID }}-good-b
+      - name: Build and push the deliberately bad image (fault-injected)
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: deploy/canary-demo
+          file: deploy/canary-demo/Dockerfile.bad
+          push: true
+          build-args: BASE_IMAGE=${{ env.IMAGE_REPO }}:s${{ env.SESSION_ID }}-good-a
+          tags: ${{ env.IMAGE_REPO }}:s${{ env.SESSION_ID }}-bad
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build the search index once, here (free runner), and dump it
+        env:
+          DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+        run: |
+          uv sync --frozen --extra models
+          uv run gatekube fetch
+          uv run gatekube index
+          pg_dump --version || sudo apt-get install -y postgresql-client
+          pg_dump -Fc --no-owner "$DATABASE_URL" -f index.dump
+          ls -lh index.dump
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: index-dump
+          path: index.dump
+          retention-days: 1
+
+  # ------------------------------------------------------------------------------------------
+  # The paid part. Hard limit 190 min; teardown is a separate job so a timeout here still
+  # destroys everything.
+  # ------------------------------------------------------------------------------------------
+  session:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    environment: aws
+    timeout-minutes: 190
+    permissions:
+      contents: read
+      id-token: write # OIDC -> AWS, no stored AWS keys
+    outputs:
+      expires: ${{ steps.expiry.outputs.expires }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.REGION }}
+          role-duration-seconds: 18000
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+
+      - name: Guard - region enabled, version in standard support, no other session running
+        run: |
+          set -euo pipefail
+          st=$(aws ec2 describe-regions --region ap-south-1 --all-regions --region-names "$REGION" \
+                --query 'Regions[0].OptInStatus' --output text)
+          echo "region $REGION opt-in status: $st"
+          [[ "$st" == opted-in || "$st" == opt-in-not-required ]] || {
+            echo "::error::$REGION is not enabled for this account (docs/aws.md step 1). Use ap-south-1."; exit 1; }
+          vs=$(aws eks describe-cluster-versions --region "$REGION" \
+                --cluster-versions "${{ inputs.kubernetes_version }}" \
+                --query 'clusterVersions[0].versionStatus' --output text)
+          echo "EKS ${{ inputs.kubernetes_version }} status: $vs"
+          [[ "$vs" == STANDARD_SUPPORT ]] || {
+            echo "::error::EKS ${{ inputs.kubernetes_version }} is '$vs'; extended support costs 6x. Pick a STANDARD_SUPPORT version."; exit 1; }
+          for r in ap-south-2 ap-south-1; do
+            # shellcheck disable=SC2016  # backticks are JMESPath literals
+            n=$(aws eks list-clusters --region "$r" --query 'length(clusters[?starts_with(@, `gatekube-s-`)])' --output text 2>/dev/null || echo 0)
+            [[ "$n" == 0 ]] || { echo "::error::a gatekube cluster already exists in $r; run aws-nightly-leftovers first"; exit 1; }
+          done
+
+      - name: Session expiry (now + 4 h) for the session-expires-at tag
+        id: expiry
+        run: echo "expires=$(date -u -d '+4 hours' +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform apply (VPC + EKS + 2 x m7i-flex.large)
+        working-directory: infra/terraform/cluster
+        timeout-minutes: 35
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=sessions/${SESSION_ID}.tfstate" \
+            -backend-config="region=${{ vars.TF_STATE_REGION }}"
+          terraform apply -auto-approve -input=false \
+            -var "region=$REGION" -var "session_id=$SESSION_ID" \
+            -var "session_expires_at=${{ steps.expiry.outputs.expires }}" \
+            -var "owner=${{ vars.AWS_OWNER_TAG }}" \
+            -var "kubernetes_version=${{ inputs.kubernetes_version }}"
+          terraform output
+
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - uses: azure/setup-kubectl@v5.2.0
+        with:
+          version: ${{ env.KUBECTL_VERSION }}
+      - name: kubeconfig and argo rollouts plugin; check 2 x m7i-flex.large
+        run: |
+          aws eks update-kubeconfig --region "$REGION" --name "gatekube-s-${SESSION_ID}"
+          curl -fsSL -o /usr/local/bin/kubectl-argo-rollouts \
+            "https://github.com/argoproj/argo-rollouts/releases/download/${ARGO_ROLLOUTS_VERSION}/kubectl-argo-rollouts-linux-amd64"
+          chmod +x /usr/local/bin/kubectl-argo-rollouts
+          kubectl get nodes -o wide
+          test "$(kubectl get nodes --no-headers | wc -l)" -eq 2
+          types=$(kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.labels.node\.kubernetes\.io/instance-type}{"\n"}{end}' | sort -u)
+          echo "node types: $types"
+          test "$types" = "m7i-flex.large"
+
+      - name: Install Argo Rollouts and Prometheus (no persistence, no alertmanager)
+        timeout-minutes: 15
+        run: |
+          helm repo add argo https://argoproj.github.io/argo-helm
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm upgrade --install argo-rollouts argo/argo-rollouts --version "$ARGO_ROLLOUTS_CHART" \
+            -n argo-rollouts --create-namespace --wait
+          helm upgrade --install prometheus prometheus-community/prometheus --version "$PROMETHEUS_CHART" \
+            -n monitoring --create-namespace --wait \
+            --set alertmanager.enabled=false \
+            --set prometheus-pushgateway.enabled=false \
+            --set prometheus-node-exporter.enabled=false \
+            --set kube-state-metrics.enabled=false \
+            --set server.persistentVolume.enabled=false \
+            --set server.retention=6h \
+            --set server.global.scrape_interval=15s
+
+      - name: Deploy gatekube (stable = good-a, recorded AI replies)
+        timeout-minutes: 20
+        run: |
+          kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n "$NAMESPACE" create secret generic gatekube-secrets \
+            --from-literal=DATABASE_URL="postgresql://gatekube:gatekube@gatekube-postgres:5432/gatekube" \
+            --from-literal=LLM_MODE=recorded \
+            --dry-run=client -o yaml | kubectl apply -f -
+          helm upgrade --install "$RELEASE" deploy/helm/gatekube -n "$NAMESPACE" \
+            -f deploy/helm/gatekube/values-eks.yaml \
+            --set image.repository="$IMAGE_REPO" --set image.tag="s${SESSION_ID}-good-a" \
+            --timeout 15m
+          kubectl -n "$NAMESPACE" get pods -o wide
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: index-dump
+
+      - name: Restore the search index into the in-cluster Postgres
+        timeout-minutes: 15
+        run: |
+          pod=$(kubectl -n "$NAMESPACE" get pod -l "$PG_POD_SELECTOR" -o jsonpath='{.items[0].metadata.name}')
+          kubectl -n "$NAMESPACE" wait --for=condition=Ready "pod/$pod" --timeout=5m
+          kubectl -n "$NAMESPACE" exec -i "$pod" -- pg_restore --no-owner --clean --if-exists -U gatekube -d gatekube < index.dump
+          kubectl argo rollouts -n "$NAMESPACE" status "$ROLLOUT_NAME" --timeout 10m
+
+      - name: Canary demo 1 - good release promotes after 20 %
+        id: good
+        timeout-minutes: 25
+        run: |
+          kubectl -n "$NAMESPACE" create configmap k6-scripts --from-file=loadtest/k6/ \
+            --dry-run=client -o yaml | kubectl apply -f -
+          export API_URL="$API_SERVICE_URL" LOADGEN_MODE=hybrid_rerank LOADGEN_RATE=1 LOADGEN_SECONDS=900 LOADGEN_NAME=good
+          envsubst < deploy/canary-demo/loadgen-job.yaml | kubectl apply -f -
+          sleep 60   # a baseline of stable traffic in Prometheus
+          helm upgrade "$RELEASE" deploy/helm/gatekube -n "$NAMESPACE" --reuse-values \
+            --set image.tag="s${SESSION_ID}-good-b"
+          kubectl argo rollouts -n "$NAMESPACE" status "$ROLLOUT_NAME" --timeout 20m
+          mkdir -p evidence
+          kubectl argo rollouts -n "$NAMESPACE" get rollout "$ROLLOUT_NAME" --no-color > evidence/good-rollout.txt
+          kubectl -n "$NAMESPACE" get analysisrun -o yaml > evidence/good-analysisruns.yaml
+          kubectl -n "$NAMESPACE" delete job canary-loadgen-good --ignore-not-found
+
+      - name: Canary demo 2 - bad release fails analysis and rolls back automatically
+        id: bad
+        timeout-minutes: 25
+        run: |
+          export API_URL="$API_SERVICE_URL" LOADGEN_MODE=hybrid_rerank LOADGEN_RATE=1 LOADGEN_SECONDS=900 LOADGEN_NAME=bad
+          envsubst < deploy/canary-demo/loadgen-job.yaml | kubectl apply -f -
+          sleep 30
+          helm upgrade "$RELEASE" deploy/helm/gatekube -n "$NAMESPACE" --reuse-values \
+            --set image.tag="s${SESSION_ID}-bad"
+          # Expected to END DEGRADED (aborted). Success of this step = the rollback happened.
+          if kubectl argo rollouts -n "$NAMESPACE" status "$ROLLOUT_NAME" --timeout 20m; then
+            echo "::error::the bad release was promoted - the canary analysis did not stop it"; exit 1
+          fi
+          kubectl argo rollouts -n "$NAMESPACE" get rollout "$ROLLOUT_NAME" --no-color | tee evidence/bad-rollout.txt
+          kubectl -n "$NAMESPACE" get analysisrun -o yaml > evidence/bad-analysisruns.yaml
+          phase=$(kubectl -n "$NAMESPACE" get rollout "$ROLLOUT_NAME" -o jsonpath='{.status.phase}')
+          aborted=$(kubectl -n "$NAMESPACE" get rollout "$ROLLOUT_NAME" -o jsonpath='{.status.abort}')
+          echo "phase=$phase abort=$aborted"
+          [[ "$aborted" == true ]] || { echo "::error::rollout not aborted"; exit 1; }
+          # Every serving API pod must still run the stable (good-b) image.
+          kubectl -n "$NAMESPACE" get pods -l "app.kubernetes.io/name=gatekube" \
+            -o jsonpath='{range .items[*]}{.status.phase} {.spec.containers[0].image}{"\n"}{end}' | tee evidence/pods-after-rollback.txt
+          ! grep "Running .*-bad$" evidence/pods-after-rollback.txt
+
+      - name: Evidence summary
+        if: always()
+        run: |
+          mkdir -p evidence
+          {
+            echo "## AWS session ${SESSION_ID} (${REGION})"
+            echo "All AI replies in this session were RECORDED (LLM_MODE=recorded); nothing here is a quality result."
+            echo "- good release: ${{ steps.good.outcome }}"
+            echo "- bad release rolled back automatically: ${{ steps.bad.outcome }}"
+            echo '```'; cat evidence/bad-rollout.txt 2>/dev/null || true; echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY" > evidence/summary.md
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: canary-evidence-${{ env.SESSION_ID }}
+          path: evidence/
+
+  # ------------------------------------------------------------------------------------------
+  # ALWAYS runs: success, failure, cancel or timeout of the session job.
+  # ------------------------------------------------------------------------------------------
+  teardown:
+    needs: [prepare, session]
+    if: always()
+    runs-on: ubuntu-24.04
+    environment: aws-cleanup
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.REGION }}
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+      - name: Remove in-cluster objects that could own AWS resources
+        continue-on-error: true
+        run: |
+          aws eks update-kubeconfig --region "$REGION" --name "gatekube-s-${SESSION_ID}" || exit 0
+          helm uninstall "$RELEASE" -n "$NAMESPACE" --wait --timeout 5m || true
+          helm uninstall prometheus -n monitoring --wait --timeout 5m || true
+          helm uninstall argo-rollouts -n argo-rollouts --wait --timeout 5m || true
+          kubectl get svc -A -o wide | grep -i loadbalancer || echo "no LoadBalancer services"
+      - name: Terraform destroy (2 attempts)
+        working-directory: infra/terraform/cluster
+        timeout-minutes: 30
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=sessions/${SESSION_ID}.tfstate" \
+            -backend-config="region=${{ vars.TF_STATE_REGION }}"
+          args=(-auto-approve -input=false -var "region=$REGION" -var "session_id=$SESSION_ID"
+                -var "session_expires_at=${{ needs.session.outputs.expires || '1970-01-01T00:00:00Z' }}"
+                -var "owner=${{ vars.AWS_OWNER_TAG }}")
+          terraform destroy "${args[@]}" || { sleep 60; terraform destroy "${args[@]}"; }
+      - name: Verify nothing from this session is left (fails loudly)
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+        run: |
+          if ! scripts/aws-leftovers.sh --session "$SESSION_ID"; then
+            echo "::error::session ${SESSION_ID} left resources behind; trying direct deletion"
+            scripts/aws-leftovers.sh --destroy-session "$SESSION_ID" || true
+            scripts/aws-leftovers.sh --session "$SESSION_ID"
+          fi

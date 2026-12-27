@@ -1,0 +1,141 @@
+{
+  "kind": "load",
+  "label": "pre-fix",
+  "measured_at": "2026-12-27T01:46:19+00:00",
+  "git_sha": "f0f639047fca2536471b939f3080eba2a62fb63c",
+  "llm": "none",
+  "corpus": {
+    "v1.38": "0efa660f0f281d34ef268eb54c2d8bd5d333a4dd",
+    "v1.37": "d443828423edf828d2ce50f05c2d394357c99bf9",
+    "v1.36": "48085192be509fff40d1372c2e228e221af55448"
+  },
+  "command": "LABEL=pre-fix loadtest/run-local.sh gatekube-api:loadtest-b29c48b (PORT=18080 MEMORY=512m STAGE_SECONDS=60 RERANK_RATES=0.5,1,2 HYBRID_RATES=5,10,20)",
+  "machine": {
+    "image": "gatekube-api:loadtest-b29c48b",
+    "image_id": "sha256:b29c48b3497114e7d6fb2f520a9917647f70d4d882c666cbfee9bd995fa4979c",
+    "memory_limit": "512m",
+    "workers": 1,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "host_cpus": 4,
+    "host_mem_total_mb": 16087,
+    "docker_version": "29.10.2",
+    "k6_image": "grafana/k6:2.4.0",
+    "host_loadavg_before": "1.39 0.36 0.12",
+    "host_loadavg_after": "9.43 5.41 2.41",
+    "kernel": "6.18.44-fc-v5705",
+    "stage_seconds": 60
+  },
+  "metrics": {
+    "search": {
+      "hybrid": {
+        "5rps": {
+          "valid": true,
+          "target_rps": 5.0,
+          "completed_requests": 301,
+          "achieved_rps": 5.017,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 45.1,
+          "p90_ms": 78.4,
+          "p95_ms": 95.0,
+          "p99_ms": 119.2,
+          "max_ms": 140.9
+        },
+        "10rps": {
+          "valid": true,
+          "target_rps": 10.0,
+          "completed_requests": 600,
+          "achieved_rps": 10.0,
+          "dropped_iterations": 0,
+          "error_rate": 0,
+          "p50_ms": 44.8,
+          "p90_ms": 78.4,
+          "p95_ms": 91.4,
+          "p99_ms": 136.6,
+          "max_ms": 186.7
+        },
+        "20rps": {
+          "valid": true,
+          "target_rps": 20.0,
+          "completed_requests": 1201,
+          "achieved_rps": 20.017,
+          "dropped_iterations": 0,
+          "error_rate": 0.0291,
+          "p50_ms": 45.4,
+          "p90_ms": 87.2,
+          "p95_ms": 108.7,
+          "p99_ms": 185.0,
+          "max_ms": 242.0
+        }
+      },
+      "hybrid_rerank": {
+        "0.5rps": {
+          "valid": false,
+          "target_rps": 0.5,
+          "completed_requests": 30,
+          "achieved_rps": 0.5,
+          "dropped_iterations": 0,
+          "error_rate": 0.9667,
+          "p50_ms": null,
+          "p90_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        },
+        "1rps": {
+          "valid": false,
+          "target_rps": 1.0,
+          "completed_requests": 60,
+          "achieved_rps": 1.0,
+          "dropped_iterations": 0,
+          "error_rate": 1,
+          "p50_ms": null,
+          "p90_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        },
+        "2rps": {
+          "valid": false,
+          "target_rps": 2.0,
+          "completed_requests": 121,
+          "achieved_rps": 2.017,
+          "dropped_iterations": 0,
+          "error_rate": 1,
+          "p50_ms": null,
+          "p90_ms": null,
+          "p95_ms": null,
+          "p99_ms": null,
+          "max_ms": null
+        }
+      }
+    },
+    "containers": {
+      "hybrid": {
+        "peak_mib_docker_stats": 474.7,
+        "memory_samples": 63,
+        "cgroup_peak_mib_incl_cache": 512.0,
+        "oom_killed": false,
+        "running_at_end": true,
+        "exit_code": 0,
+        "log_errors": [
+          "35 Traceback (most recent call last):",
+          "35 ERROR: Exception in ASGI application",
+          "1 INFO: 127.0.0.1:57062 - \"GET /search?q=run%20a%20job%20to%20completion&version=v1.37&mode=hybrid HTTP/1.1\" 500 Internal Server Error",
+          "1 INFO: 127.0.0.1:57050 - \"GET /search?q=configure%20a%20pod%20to%20use%20a%20configmap&version=v1.36&mode=hybrid HTTP/1.1\" 500 Internal Server Error",
+          "1 INFO: 127.0.0.1:57036 - \"GET /search?q=run%20a%20job%20to%20completion&version=v1.36&mode=hybrid HTTP/1.1\" 500 Internal Server Error"
+        ]
+      },
+      "hybrid_rerank": {
+        "peak_mib_docker_stats": 511.8,
+        "memory_samples": 92,
+        "cgroup_peak_mib_incl_cache": null,
+        "oom_killed": true,
+        "running_at_end": false,
+        "exit_code": 137,
+        "log_errors": []
+      }
+    }
+  },
+  "notes": "GET /search only; no AI model is called. Same-host load generator. /ask not load tested here."
+}

@@ -46,3 +46,6 @@ personalreport.md
 
 # Agent worktrees / local Claude state
 .claude/
+# Terraform provider lock files: generated per machine; regenerate with
+# `terraform providers lock -platform=linux_amd64 -platform=darwin_arm64` before committing one.
+infra/terraform/**/.terraform.lock.hcl
