@@ -158,3 +158,13 @@ def test_replay_dlq_republishes_with_fresh_attempts():
     assert json.loads(b.topics[T.main][-1].value)["page_path"] == "concepts/a.md"
     assert drain(b, w, prod) == {"applied": 1}
     assert replay_dlq(b.consumer(T.dlq, "replay"), prod, T, idle_polls=1) == 0
+
+
+def test_bad_not_before_header_is_ignored_not_a_crash():
+    """Security review SEC-04: a non-number or infinite not-before header must not crash-loop."""
+    proc = Proc()
+    b, prod, w, clock = setup(proc)
+    prod.produce(T.main, MSG.key, MSG.to_bytes(), {"not-before": "abc"})
+    prod.produce(T.main, MSG.key, MSG.to_bytes(), {"not-before": "inf"})
+    assert drain(b, w, prod) == {"applied": 1, "duplicate": 1}
+    assert clock.slept == []

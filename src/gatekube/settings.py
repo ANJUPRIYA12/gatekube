@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     # Small on purpose: CPU models in 512 MB gain nothing from more parallelism.
     max_concurrent_requests: int = 4
     queue_timeout_s: float = 30.0
+    # Abuse limits (security review): per-client /ask calls per minute (0 = off), max request
+    # body, and whether to expose FastAPI's /docs and /openapi.json.
+    ask_per_client_per_minute: int = 5
+    max_body_bytes: int = 16_384
+    expose_api_docs: bool = False
+    # Trusted proxies in front of the API that append to X-Forwarded-For (0 = use the socket
+    # address). Set to the real number of hops in a deployment; too high lets clients forge it.
+    forwarded_hops: int = 0
     model_cache_dir: str = ".cache/models"
     model_threads: int | None = None
     data_dir: str = "data/raw"

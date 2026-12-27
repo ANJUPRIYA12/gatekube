@@ -8,6 +8,7 @@ gives an effectively-once result in the database.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -62,7 +63,7 @@ class Worker:
         except PermanentError as e:
             return self._dead(rec, attempt, e, "permanent")
 
-        wait = float(rec.headers.get(NOT_BEFORE, "0") or 0) - self.clock()
+        wait = _not_before(rec) - self.clock()
         if wait > 0:
             self.sleep(min(wait, MAX_WAIT_SECONDS))
 
@@ -160,3 +161,14 @@ def replay_dlq(
         consumer.commit(rec)
         n += 1
     return n
+
+
+def _not_before(rec: Record) -> float:
+    """Our own retry header. Anything that isn't a finite number (a hand-made or hostile
+    message) is ignored: it must never crash the consumer or stall it."""
+    try:
+        v = float(rec.headers.get(NOT_BEFORE, "0") or 0)
+    except (TypeError, ValueError):
+        log.warning("ignoring bad %s header %r", NOT_BEFORE, rec.headers.get(NOT_BEFORE)[:40])
+        return 0.0
+    return v if math.isfinite(v) else 0.0

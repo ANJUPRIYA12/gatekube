@@ -49,3 +49,6 @@ personalreport.md
 # Terraform provider lock files: generated per machine; regenerate with
 # `terraform providers lock -platform=linux_amd64 -platform=darwin_arm64` before committing one.
 infra/terraform/**/.terraform.lock.hcl
+
+# Local notes (security review, explanations): never committed
+notes/

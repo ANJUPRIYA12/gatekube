@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from contextlib import asynccontextmanager, contextmanager
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -83,6 +84,43 @@ def _make_ask_fn(s: Settings, conn, pool_search) -> AskFn:
     return ask_fn
 
 
+def client_key(request: Request, forwarded_hops: int) -> str:
+    """Who is asking. Behind N trusted proxies (e.g. Vercel -> Render), the client is the N-th
+    address from the right of X-Forwarded-For; entries further left can be forged by clients."""
+    if forwarded_hops > 0:
+        parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p]
+        if len(parts) >= forwarded_hops:
+            return parts[-forwarded_hops]
+    return request.client.host if request.client else "unknown"
+
+
+class PerClientLimiter:
+    """At most `limit` calls per `window` seconds per client (sliding window, in memory: one
+    API process). Protects the shared daily Groq budget from a single client."""
+
+    def __init__(self, limit: int, window: float, clock=time.monotonic):
+        self.limit, self.window, self.clock = limit, window, clock
+        self._hits: dict[str, deque] = {}
+        self._lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        if self.limit <= 0:
+            return True
+        now = self.clock()
+        with self._lock:
+            if len(self._hits) > 10_000:  # bound memory: drop idle clients
+                self._hits = {
+                    k: v for k, v in self._hits.items() if v and v[-1] > now - self.window
+                }
+            q = self._hits.setdefault(key, deque())
+            while q and q[0] <= now - self.window:
+                q.popleft()
+            if len(q) >= self.limit:
+                return False
+            q.append(now)
+            return True
+
+
 class AskBody(BaseModel):
     question: str
     version: str
@@ -122,7 +160,29 @@ def create_app(
             state["ready"] = state["ready"] or default_ready
         yield
 
-    app = FastAPI(title="gatekube", lifespan=lifespan)
+    docs = (
+        {}
+        if settings.expose_api_docs
+        else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    )
+    app = FastAPI(title="gatekube", lifespan=lifespan, **docs)
+    ask_limiter = PerClientLimiter(settings.ask_per_client_per_minute, 60.0)
+
+    @app.middleware("http")
+    async def limit_body(request: Request, call_next):
+        """Refuse big bodies before parsing them (a 512 MB box must not buffer megabytes)."""
+        size = request.headers.get("content-length")
+        if size is not None and (not size.isdigit() or int(size) > settings.max_body_bytes):
+            return JSONResponse({"detail": "request body too large"}, status_code=413)
+        if request.method == "POST" and size is None:
+            body = b""
+            async for chunk in request.stream():
+                body += chunk
+                if len(body) > settings.max_body_bytes:
+                    return JSONResponse({"detail": "request body too large"}, status_code=413)
+            request._body = body  # starlette reuses it for the handler
+        return await call_next(request)
+
     app.state.gk = state
     # Bounds parallel search/LLM work (and so DB connections and memory); extra requests wait.
     slots = threading.BoundedSemaphore(settings.max_concurrent_requests)
@@ -167,7 +227,7 @@ def create_app(
         return {"status": "ready"}
 
     @app.get("/healthz")
-    def healthz() -> dict:
+    async def healthz() -> dict:  # async: answered on the event loop, never queued
         return {"status": "ok"}
 
     @app.get("/search")
@@ -177,6 +237,8 @@ def create_app(
         mode: str = Query("hybrid_rerank"),
     ) -> dict:
         _check_version(version)
+        if "\x00" in q:
+            raise HTTPException(422, "query contains a NUL byte")
         if mode not in MODES:
             raise HTTPException(422, f"unknown mode {mode!r}; valid: {list(MODES)}")
         t0 = time.perf_counter()
@@ -190,11 +252,15 @@ def create_app(
         }
 
     @app.post("/ask")
-    def ask(body: AskBody) -> dict:
+    def ask(body: AskBody, request: Request) -> dict:
         _check_version(body.version)
         q = body.question.strip()
         if not q:
             raise HTTPException(422, "question is empty")
+        if "\x00" in q:
+            raise HTTPException(422, "question contains a NUL byte")
+        if not ask_limiter.allow(client_key(request, settings.forwarded_hops)):
+            raise HTTPException(429, "too many questions from you; try again in a minute")
         if len(body.question) > settings.max_question_chars:
             raise HTTPException(422, f"question longer than {settings.max_question_chars} chars")
         t0 = time.perf_counter()

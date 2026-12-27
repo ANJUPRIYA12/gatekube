@@ -243,3 +243,77 @@ def test_index_not_built_gives_503():
     )
     assert r.status_code == 503
     assert "index not built" in r.text
+
+
+def test_ask_body_too_large_is_413():
+    """Security review SEC-03: oversized bodies are refused before parsing."""
+    c = TestClient(
+        create_app(
+            search_fn=fake_search, load_models=False, answer_fn=lambda q, v: {"status": "answered"}
+        )
+    )
+    r = c.post(
+        "/ask",
+        content=b'{"question":"' + b"a" * 200_000 + b'","version":"v1.38"}',
+        headers={"content-type": "application/json"},
+    )
+    assert r.status_code == 413
+
+
+def test_nul_byte_in_query_is_422():
+    """Security review SEC-09: a NUL byte made Postgres raise -> 500."""
+    c = TestClient(create_app(search_fn=fake_search, load_models=False))
+    assert c.get("/search", params={"q": "pod\x00", "version": "v1.38"}).status_code == 422
+    r = c.post("/ask", json={"question": "pod\x00", "version": "v1.38"})
+    assert r.status_code == 422
+
+
+def test_ask_rate_limited_per_client(monkeypatch):
+    """Security review SEC-01: one client can't spend the whole daily Groq demo budget."""
+    from gatekube.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "ask_per_client_per_minute", 2)
+    c = TestClient(
+        create_app(
+            search_fn=fake_search, load_models=False, answer_fn=lambda q, v: {"status": "answered"}
+        )
+    )
+    codes = [
+        c.post("/ask", json={"question": "q", "version": "v1.38"}).status_code for _ in range(3)
+    ]
+    assert codes == [200, 200, 429]
+
+
+def test_health_answers_while_all_work_slots_are_busy(monkeypatch):
+    """Security review SEC-02: liveness must not queue behind slow /ask requests."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from gatekube.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "max_concurrent_requests", 1)
+    release = threading.Event()
+
+    def slow(q, v, m):
+        release.wait(3)
+        return []
+
+    c = TestClient(create_app(search_fn=slow, load_models=False, ready_fn=lambda: None))
+    with ThreadPoolExecutor(1) as ex:
+        busy = ex.submit(c.get, "/search", params={"q": "a", "version": "v1.38"})
+        import time as _t
+
+        _t.sleep(0.1)
+        t0 = _t.perf_counter()
+        assert c.get("/healthz").status_code == 200
+        assert c.get("/readyz").status_code == 200
+        assert _t.perf_counter() - t0 < 1.0
+        release.set()
+        busy.result()
+
+
+def test_docs_hidden_by_default():
+    """Security review SEC-07: no public /docs or /openapi.json unless enabled."""
+    c = TestClient(create_app(search_fn=fake_search, load_models=False))
+    assert c.get("/docs").status_code == 404
+    assert c.get("/openapi.json").status_code == 404

@@ -10,6 +10,7 @@ budget used up or rate-limited at any point -> budget_exhausted (sections, no an
 
 from __future__ import annotations
 
+import logging
 import operator
 import time
 from collections.abc import Callable
@@ -35,6 +36,8 @@ from gatekube.types import Hit, hit_json
 
 # query, version, top_n, candidate pool -> hits (best first)
 SearchFn = Callable[[str, str, int, int], list[Hit]]
+
+log = logging.getLogger(__name__)
 
 
 class AnswerState(TypedDict, total=False):
@@ -200,12 +203,14 @@ class Answerer:
         writer = [r for role, r in replies if role == "writer"]
         problems = st.get("problems") or []
         if st.get("error"):
+            # Full error text goes to the server log only; clients get the error type.
+            log.warning("answer %s: %s", status, st["error"])
             problems = [
                 *problems,
                 {
                     "kind": status,
                     "statement": None,
-                    "detail": st["error"],
+                    "detail": st["error"].split(":", 1)[0],
                     "attempt": st.get("attempt", 1),
                 },
             ]
