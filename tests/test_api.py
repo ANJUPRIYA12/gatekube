@@ -215,3 +215,31 @@ def test_readyz_reflects_database():
         "/readyz"
     )
     assert r.status_code == 503
+
+
+def test_missing_recordings_only_disables_ask(tmp_path):
+    """LLM_MODE=recorded with no recordings file: the API starts; /ask says why it can't."""
+    import pytest
+
+    from gatekube.api import _make_ask_fn
+    from gatekube.settings import get_settings
+
+    s = get_settings().model_copy(
+        update={"llm_mode": "recorded", "llm_record_path": str(tmp_path / "none.jsonl")}
+    )
+    ask = _make_ask_fn(s, conn=None, pool_search=lambda *a: [])
+    with pytest.raises(RuntimeError, match="recordings"):
+        ask("what is a pod", "v1.38")
+
+
+def test_index_not_built_gives_503():
+    import psycopg
+
+    def no_tables(query, version, mode):
+        raise psycopg.errors.UndefinedTable('relation "section_refs" does not exist')
+
+    r = TestClient(create_app(search_fn=no_tables, load_models=False)).get(
+        "/search", params={"q": "x", "version": "v1.38"}
+    )
+    assert r.status_code == 503
+    assert "index not built" in r.text

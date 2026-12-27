@@ -78,3 +78,23 @@ def test_writes_are_committed_and_visible_to_other_connections(store):
         assert other.refs("v1.38") == {("concepts/p.md", "a", 0)}
     finally:
         other.close()
+
+
+def test_thread_local_connection_recovers_after_server_drops_it():
+    """After the DB restarts (backend killed), the next call fails once, then reconnects."""
+    import psycopg
+    import pytest
+
+    from gatekube.db.connection import ThreadLocalConnection
+
+    from .conftest import BASE_URL
+
+    tl = ThreadLocalConnection(lambda: psycopg.connect(BASE_URL, autocommit=True))
+    pid = tl.execute("SELECT pg_backend_pid()").fetchone()[0]
+    with psycopg.connect(BASE_URL, autocommit=True) as admin:
+        admin.execute("SELECT pg_terminate_backend(%s)", (pid,))
+    with pytest.raises(psycopg.OperationalError):
+        tl.execute("SELECT 1")
+    assert tl.execute("SELECT 1").fetchone()[0] == 1
+    assert tl.open_connections == 1
+    tl.close()

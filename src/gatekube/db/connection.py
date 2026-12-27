@@ -26,6 +26,7 @@ class ThreadLocalConnection:
             conn = self._factory()
             self._local.conn = conn
             with self._lock:
+                self._all = [c for c in self._all if not c.closed]  # drop dead ones
                 self._all.append(conn)
         return conn
 

@@ -1,0 +1,19 @@
+# Demo 2: database down — 2026-12-27T02:23:58Z, git d1fc6b5, image gatekube-api:dev (512 MB)
+# /ask returns 200 with status=error here: no recorded AI replies exist yet (they need a Groq key).
+
+== database up
+healthz: {"status":"ok"} [200]
+readyz : {"status":"ready"} [200]
+search : {"version":"v1.38","mode":"hybrid_rerank","hits":[],"took_ms":10.72} [200]
+ask    : [200]
+== database DOWN
+healthz: {"status":"ok"} [200]
+readyz : {"detail":"database unavailable"} [503]
+search : {"detail":"database unavailable, retry shortly"} [503]
+ask    : [200]
+== database back
+healthz: {"status":"ok"} [200]
+readyz : {"status":"ready"} [200]
+search : {"version":"v1.38","mode":"hybrid_rerank","hits":[],"took_ms":9.46} [200]
+ask    : [200]
+== API container still running? true

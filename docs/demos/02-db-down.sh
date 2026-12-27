@@ -13,9 +13,12 @@ docker run -d --name $API --network host --memory 512m -e LLM_MODE=recorded \
   -e DATABASE_URL=postgresql://gatekube:gatekube@127.0.0.1:$PGPORT/gatekube "$IMAGE" \
   uvicorn gatekube.api:app --host 127.0.0.1 --port $PORT >/dev/null
 for _ in $(seq 60); do curl -sf localhost:$PORT/healthz >/dev/null && break; sleep 2; done
+# Empty index tables, so /search answers 200 with no hits (instead of 503 "index not built").
+docker exec $API python -c "from gatekube.db.store import Store; from gatekube.settings import get_settings as g; Store(g().database_url, dim=g().embed_dim).migrate()"
 probe() {
   echo "healthz: $(curl -s -w ' [%{http_code}]' localhost:$PORT/healthz)"
-  echo "search : $(curl -s -o /dev/null -w '[%{http_code}]' "localhost:$PORT/search?q=pod&version=v1.38")"
+  echo "readyz : $(curl -s -w ' [%{http_code}]' localhost:$PORT/readyz)"
+  echo "search : $(curl -s -w ' [%{http_code}]' "localhost:$PORT/search?q=pod&version=v1.38" | cut -c1-90)"
   echo "ask    : $(curl -s -o /dev/null -w '[%{http_code}]' -X POST localhost:$PORT/ask -H 'content-type: application/json' -d '{"question":"what is a pod","version":"v1.38"}')"
 }
 echo "== database up";   probe
