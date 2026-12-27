@@ -91,7 +91,8 @@ stage_up() {
 stage_smoke() {
   log "smoke: /healthz, /search, /metrics"
   k rollout status "$CONSUMER" --timeout=300s
-  out=$(api_get /healthz); echo "$out"; [[ $out == 200* ]]
+  for _ in $(seq 60); do out=$(api_get /healthz || true); [[ $out == 200* ]] && break; sleep 5; done
+  echo "$out"; [[ $out == 200* ]]
   out=$(api_get "/search?q=resource+quota+count+pods&version=v1.38"); echo "$out"
   [[ $out == 200* ]] && [[ $out == *resource-quotas* ]]
   out=$(api_get /metrics); [[ $out == 200* ]] && echo "metrics ok"

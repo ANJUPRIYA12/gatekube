@@ -1,0 +1,72 @@
+# Whole system in a throwaway kind cluster: Helm install, smoke tests, the Kafka update path
+# (apply, replay, poison, 3 failures -> DLQ) and an Argo Rollouts canary that must abort.
+# Uses the fake model client (LLM_MODE=fake): no secrets are needed or used.
+name: kind-e2e
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - deploy/**
+      - src/gatekube/updates/**
+      - src/gatekube/observability.py
+      - scripts/kind-e2e.sh
+      - Dockerfile
+      - .github/workflows/kind-e2e.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kind-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KIND_VERSION: v0.33.0
+  KUBECTL_VERSION: v1.38.0
+  HELM_VERSION: v4.3.3
+  ROLLOUTS_VERSION: v1.11.0
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install kind and kubectl
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSLo "$HOME/bin/kind" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-linux-amd64"
+          curl -fsSLo "$HOME/bin/kubectl" "https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl"
+          chmod +x "$HOME/bin/kind" "$HOME/bin/kubectl"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Helm lint and template (default, kind, kind + rollout)
+        run: |
+          C=deploy/helm/gatekube
+          helm lint --strict $C
+          helm lint --strict $C -f $C/values-kind.yaml
+          helm lint --strict $C -f $C/values-kind.yaml -f $C/values-rollout.yaml
+          helm template t $C > /dev/null
+          helm template t $C -f $C/values-kind.yaml > /dev/null
+          helm template t $C -f $C/values-kind.yaml -f $C/values-rollout.yaml > /dev/null
+
+      - name: Build image
+        run: docker build -t gatekube-api:ci .
+
+      - name: kind e2e (up, smoke, kafka, canary)
+        run: scripts/kind-e2e.sh
+
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get all -A || true
+          kubectl -n gatekube describe pods || true
+          kubectl -n gatekube get rollout,analysisrun -o yaml || true
+          for d in api consumer; do kubectl -n gatekube logs -l app.kubernetes.io/component=$d --tail=200 --all-containers || true; done
+          kubectl -n gatekube logs job/gk-gatekube-index --tail=200 || true
