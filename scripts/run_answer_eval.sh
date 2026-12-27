@@ -14,6 +14,11 @@ if ! grep -q -- "--ids" <<<"$help"; then
   echo "::error::'gatekube eval-answers --ids ... --out ...' is not available yet (phase 2 runner)." >&2
   exit 3
 fi
+# eval-answers writes <dir>/answer-<run>.json; use a unique run name, then copy to $out.
 mkdir -p "$(dirname "$out")"
-uv run gatekube eval-answers --ids "$ids" --out "$out"
+run="gate-$(basename "$out" .json)-$(date -u +%Y%m%dT%H%M%S)"
+tmp=$(mktemp -d)
+uv run gatekube eval-answers --split all --ids "$ids" --run "$run" --out "$tmp"
+cp "$tmp/answer-$run.json" "$out"
+cp "$tmp/answer-$run.md" "${out%.json}.md" 2>/dev/null || true
 test -s "$out" || { echo "::error::eval-answers wrote no result to $out" >&2; exit 3; }
