@@ -76,6 +76,25 @@ class Settings(BaseSettings):
     widen_candidates: int = 40
     max_question_chars: int = 500
 
+    # Index subset (CI / kind): empty = everything in sources.yaml
+    index_versions: tuple[str, ...] = ()
+    index_page_globs: tuple[str, ...] = ()  # fnmatch on page_path, e.g. "concepts/workloads/*"
+
+    # Kafka page updates (phase 4)
+    kafka_bootstrap: str = "localhost:9092"
+    kafka_topic_updates: str = "gatekube.page-updates"
+    kafka_topic_dlq: str = "gatekube.page-updates.dlq"
+    kafka_group: str = "gatekube-consumer"
+    kafka_partitions: int = 3
+    update_max_attempts: int = 3
+    update_backoff_seconds: float = 2.0
+    update_page_source: str = "git"  # git (local checkout) | http (raw.githubusercontent.com)
+    raw_base_url: str = "https://raw.githubusercontent.com/kubernetes/website"
+    metrics_port: int = 9100  # /metrics for non-HTTP workers
+
+    # Fault injection for canary/rollback demos only: fraction of requests answered with 500.
+    fault_error_rate: float = 0.0
+
     @field_validator(
         "groq_api_key", "langfuse_secret_key", "langfuse_public_key", "langfuse_host", mode="before"
     )

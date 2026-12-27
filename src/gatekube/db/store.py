@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import datetime
 from importlib import resources
 
 import psycopg
@@ -60,11 +61,23 @@ class Store:
 
     def sync_version(self, version: str, sections: list[Section]) -> SyncStats:
         """Make the stored refs for `version` equal `sections`. Idempotent."""
+        return self._sync(version, sections, page_path=None)
+
+    def replace_page(self, version: str, page_path: str, sections: list[Section]) -> SyncStats:
+        """Make the stored refs of one page equal `sections` ([] deletes the page). Idempotent.
+
+        Used by the update consumer; touches no other page.
+        """
+        return self._sync(version, sections, page_path=page_path)
+
+    def _sync(self, version: str, sections: list[Section], page_path: str | None) -> SyncStats:
         desired: dict[tuple, tuple] = {}
         texts: dict[str, str] = {}
         for s in sections:
             if s.version != version:
                 raise ValueError(f"section for {s.version} passed to sync of {version}")
+            if page_path is not None and s.page_path != page_path:
+                raise ValueError(f"section of {s.page_path} passed to replace of {page_path}")
             h = fingerprint(s.text)
             texts[h] = s.text
             desired[(s.page_path, s.anchor, s.part)] = _ref_row(s, h)
@@ -78,11 +91,15 @@ class Store:
                     "INSERT INTO sections (hash, text) VALUES (%s, %s) ON CONFLICT DO NOTHING", new
                 )
 
-            cur.execute(
+            q = (
                 "SELECT version, page_path, anchor, part, page_title, heading_path, url, hash "
-                "FROM section_refs WHERE version = %s",
-                (version,),
+                "FROM section_refs WHERE version = %s"
             )
+            params: tuple = (version,)
+            if page_path is not None:
+                q += " AND page_path = %s"
+                params = (version, page_path)
+            cur.execute(q, params)
             current = {
                 (r[1], r[2], r[3]): tuple(r[:5]) + (list(r[5]),) + tuple(r[6:])
                 for r in cur.fetchall()
@@ -110,11 +127,6 @@ class Store:
             refs_removed=len(to_remove),
         )
 
-    def replace_page(self, version: str, page_path: str, sections: list[Section]) -> SyncStats:
-        """Like sync_version but limited to one page (used by the update consumer)."""
-        others = [s for s in self.sections(version) if s.page_path != page_path]
-        return self.sync_version(version, others + sections)
-
     def hashes_missing_embeddings(self, limit: int | None = None) -> list[tuple[str, str]]:
         q = "SELECT hash, text FROM sections WHERE embedding IS NULL ORDER BY created_at, hash"
         if limit:
@@ -139,6 +151,65 @@ class Store:
                 "(SELECT 1 FROM section_refs r WHERE r.hash = s.hash)"
             )
             return cur.rowcount
+
+    # ---------- page updates (Kafka consumer / poller) ----------
+
+    def transaction(self):
+        return self.conn.transaction()
+
+    def lock_page(self, version: str, page_path: str) -> None:
+        """Transaction-scoped lock so two consumers never interleave on one page."""
+        self.conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (f"{version}:{page_path}",)
+        )
+
+    def is_processed(self, message_id: str) -> bool:
+        cur = self.conn.execute(
+            "SELECT 1 FROM processed_updates WHERE message_id = %s", (message_id,)
+        )
+        return cur.fetchone() is not None
+
+    def mark_processed(
+        self, message_id: str, version: str, page_path: str, content_hash: str, outcome: str
+    ) -> None:
+        self.conn.execute(
+            "INSERT INTO processed_updates (message_id, version, page_path, content_hash, outcome) "
+            "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (message_id) DO NOTHING",
+            (message_id, version, page_path, content_hash, outcome),
+        )
+
+    def page_state(self, version: str, page_path: str) -> datetime | None:
+        cur = self.conn.execute(
+            "SELECT polled_at FROM page_state WHERE version = %s AND page_path = %s",
+            (version, page_path),
+        )
+        row = cur.fetchone()
+        return row[0] if row else None
+
+    def set_page_state(
+        self, version: str, page_path: str, to_commit: str, polled_at: datetime
+    ) -> None:
+        self.conn.execute(
+            "INSERT INTO page_state (version, page_path, to_commit, polled_at) "
+            "VALUES (%s, %s, %s, %s) ON CONFLICT (version, page_path) DO UPDATE "
+            "SET to_commit = EXCLUDED.to_commit, polled_at = EXCLUDED.polled_at",
+            (version, page_path, to_commit, polled_at),
+        )
+
+    def poller_head(self, version: str) -> str | None:
+        cur = self.conn.execute(
+            "SELECT head_commit FROM poller_state WHERE version = %s", (version,)
+        )
+        row = cur.fetchone()
+        return row[0] if row else None
+
+    def set_poller_head(self, version: str, commit: str) -> None:
+        self.conn.execute(
+            "INSERT INTO poller_state (version, head_commit) VALUES (%s, %s) "
+            "ON CONFLICT (version) DO UPDATE SET head_commit = EXCLUDED.head_commit, "
+            "updated_at = now()",
+            (version, commit),
+        )
 
     # ---------- reads ----------
 

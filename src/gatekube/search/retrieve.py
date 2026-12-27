@@ -8,6 +8,7 @@ import numpy as np
 
 from gatekube.db.store import Store
 from gatekube.models.encoders import Embedder, Reranker
+from gatekube.observability import search_timer
 from gatekube.settings import Settings
 from gatekube.types import Hit
 
@@ -114,6 +115,11 @@ def search(
     n = top_n or settings.top_n
     if not query or not query.strip():
         return []
+    with search_timer(mode):
+        return _search(store, embedder, reranker, query, version, mode, settings, n)
+
+
+def _search(store, embedder, reranker, query, version, mode, settings, n) -> list[Hit]:
     if mode == "keyword":
         return keyword(store, query, version, n)
     if mode == "vector":

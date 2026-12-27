@@ -117,6 +117,10 @@ def create_app(
                 422, f"unknown version {version!r}; valid: {list(settings.versions)}"
             )
 
+    from gatekube.observability import instrument
+
+    instrument(app)
+
     @app.get("/healthz")
     def healthz() -> dict:
         return {"status": "ok"}

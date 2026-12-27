@@ -34,3 +34,20 @@ CREATE TABLE IF NOT EXISTS processed_updates (
     content_hash text NOT NULL,
     processed_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE processed_updates ADD COLUMN IF NOT EXISTS outcome text NOT NULL DEFAULT 'applied';
+
+-- Last applied update per page: a retried message from an older poll must not undo a newer one.
+CREATE TABLE IF NOT EXISTS page_state (
+    version    text NOT NULL,
+    page_path  text NOT NULL,
+    to_commit  text NOT NULL,
+    polled_at  timestamptz NOT NULL,
+    PRIMARY KEY (version, page_path)
+);
+
+-- Poller: last branch head turned into messages, per version.
+CREATE TABLE IF NOT EXISTS poller_state (
+    version     text PRIMARY KEY,
+    head_commit text NOT NULL,
+    updated_at  timestamptz NOT NULL DEFAULT now()
+);

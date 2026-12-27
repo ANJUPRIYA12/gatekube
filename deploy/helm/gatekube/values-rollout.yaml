@@ -1,0 +1,9 @@
+# Layer on top of values-kind.yaml (or values-eks.yaml) to deploy the API as an Argo Rollout.
+rollout:
+  enabled: true
+  pauseSeconds: 20
+  analysis:
+    prometheusAddress: http://prometheus.monitoring.svc:9090
+    interval: 15s
+    count: 4
+    failureLimit: 1
