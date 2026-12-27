@@ -2,60 +2,50 @@
 #   helm upgrade --install gatekube deploy/helm/gatekube -f deploy/helm/gatekube/values-eks.yaml \
 #     --set image.repository=... --set image.tag=...
 # Cluster: 2 x m7i-flex.large (2 vCPU, 8 GiB each), fixed size. Everything here must fit in that.
-# Contract keys (agreed with the chart author): image.*, rollout.*, postgres.enabled,
-# kafka.enabled, secrets.existingSecret. Keys the chart does not read are ignored by Helm.
+# Keys follow deploy/helm/gatekube/values.yaml (checked with `helm template`, see
+# tests/infra/test_values_eks.py): a key the chart does not read is silently ignored by Helm.
 
 image:
   repository: ghcr.io/OWNER/gatekube-api   # set by the workflow (--set image.repository=...)
   tag: ""                                  # set by the workflow (--set image.tag=...)
   pullPolicy: IfNotPresent
 
-# 5 replicas so that a 20 % canary step is exactly 1 pod (Argo Rollouts without a traffic
-# router splits traffic by pod count).
-replicaCount: 5
+existingSecret: gatekube-secrets   # created by the workflow: POSTGRES_PASSWORD, DATABASE_URL.
+                                   # No Groq key on AWS.
+config:
+  LLM_MODE: recorded       # rollout/rollback demos use recorded AI replies only (brief, phase 6)
 
-resources:
-  requests:
-    cpu: 200m
-    memory: 400Mi
-  limits:
-    memory: 512Mi            # the brief's 512 MB budget per API container
+api:
+  # 5 replicas so that a 20 % canary step is exactly 1 pod (Argo Rollouts without a traffic
+  # router splits traffic by pod count). 5 x 512 MiB limit fits 2 x 8 GiB with the rest.
+  replicas: 5
+  resources:
+    requests: {cpu: 200m, memory: 400Mi}
+    limits: {memory: 512Mi}            # the brief's 512 MB budget per API container
+  service:
+    type: ClusterIP                    # reached with port-forward / in-cluster jobs; no paid LB
+    port: 80
 
-# Brief: no automatic growth. No HPA, no cluster autoscaler.
-autoscaling:
-  enabled: false
-
-service:
-  type: ClusterIP            # reached with kubectl port-forward; no paid LoadBalancer
-
-ingress:
-  enabled: false
-
-# Rollout and rollback demos use recorded AI replies only (brief, phase 6).
-llm:
-  mode: recorded
-
-env:
-  LLM_MODE: recorded
-
-podAnnotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "8000"
-  prometheus.io/path: /metrics
+# Brief: no automatic growth. The chart has no HPA; the node group is fixed at 2.
 
 rollout:
   enabled: true
   canaryWeight: 20           # brief: new versions get 20 % of traffic first
-  pauseSeconds: 300          # time at 20 % while the analysis runs
+  pauseSeconds: 60           # settle time at 20 % before the analysis starts
   analysis:
-    prometheusAddress: http://prometheus-server.monitoring.svc.cluster.local
-    intervalSeconds: 30
+    # prometheus-community/prometheus installed as release "prometheus" in namespace "monitoring"
+    prometheusAddress: http://prometheus-server.monitoring.svc:80
+    interval: 30s
     count: 8                 # 8 x 30 s = 4 minutes of measurement at 20 %
     failureLimit: 1          # a second failed measurement aborts the rollout -> automatic rollback
-    # Thresholds measured on the CANARY pods only:
-    maxErrorRate: 0.02       # share of HTTP 5xx responses
-    maxP95LatencyMs: 2500    # p95 of /search + /ask (recorded replies)
-    minRequests: 20          # inconclusive below this many canary requests in the window
+    errorRateMax: 0.02       # share of HTTP 5xx on /search and /ask, canary pods only
+    p95LatencySecondsMax: 2.5
+
+consumer:
+  enabled: true
+poller:
+  enabled: true
+  suspend: true              # a 4-hour demo needs no hourly polls; demos send updates by hand
 
 postgres:
   enabled: true
@@ -67,11 +57,6 @@ postgres:
 
 kafka:
   enabled: true              # complete system (phase 4) incl. the update pipeline
-  persistence:
-    enabled: false
   resources:
     requests: {cpu: 250m, memory: 768Mi}
     limits: {memory: 1Gi}
-
-secrets:
-  existingSecret: gatekube-secrets   # created by the workflow; holds DATABASE_URL etc. No Groq key.

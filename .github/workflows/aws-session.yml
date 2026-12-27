@@ -49,9 +49,9 @@ env:
   IMAGE_REPO: ghcr.io/${{ github.repository_owner }}/gatekube-api
   NAMESPACE: gatekube
   RELEASE: gatekube
-  # Chart contract assumptions (reconcile with deploy/helm/gatekube if they differ):
-  ROLLOUT_NAME: gatekube
-  API_SERVICE_URL: http://gatekube.gatekube.svc.cluster.local:8000
+  # Names as rendered by deploy/helm/gatekube with release "gatekube" (tests/infra/test_values_eks.py)
+  ROLLOUT_NAME: gatekube-api
+  API_SERVICE_URL: http://gatekube-api.gatekube.svc.cluster.local:80
   PG_POD_SELECTOR: app.kubernetes.io/component=postgres
 
 jobs:
@@ -212,17 +212,19 @@ jobs:
             --set server.global.scrape_interval=15s
 
       - name: Deploy gatekube (stable = good-a, recorded AI replies)
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          # Random in-cluster DB password, never printed; the cluster is destroyed after the session.
+          pw=$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')
           kubectl -n "$NAMESPACE" create secret generic gatekube-secrets \
-            --from-literal=DATABASE_URL="postgresql://gatekube:gatekube@gatekube-postgres:5432/gatekube" \
-            --from-literal=LLM_MODE=recorded \
-            --dry-run=client -o yaml | kubectl apply -f -
+            --from-literal=POSTGRES_PASSWORD="$pw" \
+            --from-literal=DATABASE_URL="postgresql://gatekube:$pw@gatekube-postgres:5432/gatekube" \
+            --dry-run=client -o yaml | kubectl apply -f - >/dev/null
           helm upgrade --install "$RELEASE" deploy/helm/gatekube -n "$NAMESPACE" \
             -f deploy/helm/gatekube/values-eks.yaml \
             --set image.repository="$IMAGE_REPO" --set image.tag="s${SESSION_ID}-good-a" \
-            --timeout 15m
+            --timeout 30m   # first install runs fetch + index of 3 versions on 2 vCPU nodes
           kubectl -n "$NAMESPACE" get pods -o wide
 
       - uses: actions/download-artifact@v8.0.2
