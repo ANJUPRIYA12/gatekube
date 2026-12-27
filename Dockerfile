@@ -1,6 +1,8 @@
 # syntax=docker/dockerfile:1.7
 # Search/answer API image. Models are downloaded at build time, never at start-up.
-FROM python:3.13-slim AS base
+# PYTHON_IMAGE=python:3.13 (full, has git) is for sandboxes where apt mirrors are blocked.
+ARG PYTHON_IMAGE=python:3.13-slim
+FROM ${PYTHON_IMAGE} AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never \
     HF_HUB_DISABLE_XET=1 MODEL_CACHE_DIR=/models
@@ -25,6 +27,10 @@ RUN --mount=type=secret,id=ca,required=false \
     .venv/bin/python -c "from gatekube.models.loader import get_embedder, get_reranker; get_embedder(); get_reranker()"
 
 FROM base AS runtime
+# git: `gatekube fetch` (index job), the update poller and consumer read kubernetes/website.
+RUN command -v git >/dev/null || { apt-get update -qq \
+    && apt-get install -y -qq --no-install-recommends git >/dev/null \
+    && rm -rf /var/lib/apt/lists/*; }
 RUN useradd --uid 10001 --create-home app
 COPY --from=build --chown=app /app /app
 COPY --from=build --chown=app /models /models
