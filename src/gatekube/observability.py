@@ -43,7 +43,7 @@ KAFKA_MESSAGES = Counter("kafka_messages", "Update messages handled", ["result"]
 DLQ_MESSAGES = Counter("dlq_messages", "Messages sent to the dead-letter topic", ["reason"])
 KAFKA_LAG = Gauge("kafka_consumer_lag", "Messages not yet consumed", ["topic", "partition"])
 
-_SKIP_FAULTS = ("/healthz", "/metrics")
+_SKIP_FAULTS = ("/healthz", "/readyz", "/metrics")  # probes must pass on a faulty canary
 
 
 def observe_llm_call(

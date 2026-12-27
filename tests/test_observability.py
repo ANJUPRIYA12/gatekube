@@ -109,3 +109,30 @@ def test_llm_calls_and_answers_are_counted():
     )
     client.post("/ask", json={"question": "x", "version": "v1.38"})
     assert REGISTRY.get_sample_value("answers_total", {"status": "refused"}) == before + 1
+
+
+def test_fault_injection_spares_the_chart_probe_paths():
+    """A canary with injected faults must still pass its probes, or it never gets traffic,
+    the analysis never runs and nothing is rolled back (the kind e2e failed this way when the
+    readiness probe moved to /readyz)."""
+    from pathlib import Path
+
+    import yaml
+
+    values = yaml.safe_load(
+        (Path(__file__).resolve().parents[1] / "deploy/helm/gatekube/values.yaml").read_text()
+    )
+    probe_paths = {
+        values["api"][p]["httpGet"]["path"]
+        for p in ("readinessProbe", "livenessProbe")
+        if p in values["api"]
+    }
+    assert probe_paths, "chart probes not found"
+
+    app = FastAPI()
+    for path in probe_paths:
+        app.add_api_route(path, lambda: {"status": "ok"})
+    obs.instrument(app, Settings(fault_error_rate=1.0))
+    c = TestClient(app)
+    for path in probe_paths:
+        assert c.get(path).status_code == 200, path
