@@ -2,7 +2,7 @@
 
 Tool: **k6 2.4.0** (`grafana/k6:2.4.0` image; version checked 2026-12-26 with
 `git ls-remote --tags https://github.com/grafana/k6`). Why k6 and not Locust:
-[docs/decisions/0046-load-test-tool-k6.md](../docs/decisions/0046-load-test-tool-k6.md).
+[docs/decisions/0045-load-test-tool-k6.md](../docs/decisions/0045-load-test-tool-k6.md).
 
 | file | what |
 |---|---|
