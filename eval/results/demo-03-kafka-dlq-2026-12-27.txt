@@ -1,0 +1,28 @@
+# Demo 3: Kafka updates, poison and DLQ — 2026-12-27T02:26:30Z, git c12996c; local apache/kafka:4.4.0 + full index
+
+== page v1.38/concepts/workloads/pods/_index.md at 0efa660f0f281d34ef268eb54c2d8bd5d333a4dd
+before:          {"refs": 22, "digest": "7c2fff191e286294831568c87405dbf2", "stored_texts": 5220, "embedded_texts": 5220, "processed_updates": {}}
+== 1. valid update (same content as indexed) -> applied, nothing re-embedded
+sent v1.38:concepts/workloads/pods/_index.md id=e49989098d5c
+{"applied": 1}
+after:           {"refs": 22, "digest": "7c2fff191e286294831568c87405dbf2", "stored_texts": 5220, "embedded_texts": 5220, "processed_updates": {"applied": 1}}
+== 2. the same update again -> duplicate, database unchanged
+sent v1.38:concepts/workloads/pods/_index.md id=e49989098d5c
+{"duplicate": 1}
+again:           {"refs": 22, "digest": "7c2fff191e286294831568c87405dbf2", "stored_texts": 5220, "embedded_texts": 5220, "processed_updates": {"applied": 1}}
+replay changed nothing: yes
+== 3. poison message (not JSON) -> DLQ at once (no retries: it can never succeed)
+sent
+2026-12-27 02:25:41,848 ERROR gatekube.updates.worker dead-lettering poison after 1 attempt(s): InvalidMessage: not JSON
+{"dlq": 1}
+== 4. update whose content hash never matches -> 3 attempts -> DLQ
+sent v1.38:concepts/workloads/pods/_index.md id=12f16e5c075e
+2026-12-27 02:25:51,869 WARNING gatekube.updates.worker update v1.38:concepts/workloads/pods/_index.md attempt 1 failed (ContentMismatch: concepts/workloads/pods/_index.md@0efa660f0f28: content sha differs); retry in 2.0s
+2026-12-27 02:25:53,875 WARNING gatekube.updates.worker update v1.38:concepts/workloads/pods/_index.md attempt 2 failed (ContentMismatch: concepts/workloads/pods/_index.md@0efa660f0f28: content sha differs); retry in 4.0s
+2026-12-27 02:25:57,881 ERROR gatekube.updates.worker dead-lettering v1.38:concepts/workloads/pods/_index.md after 3 attempt(s): ContentMismatch: concepts/workloads/pods/_index.md@0efa660f0f28: content sha differs
+{"retry": 2, "dlq": 1}
+after failures:  {"refs": 22, "digest": "7c2fff191e286294831568c87405dbf2", "stored_texts": 5220, "embedded_texts": 5220, "processed_updates": {"applied": 1}}
+failed messages changed nothing: yes
+== DLQ contents
+{"key": "poison", "offset": 0, "headers": {"attempt": "1", "error": "InvalidMessage: not JSON", "reason": "permanent", "original-topic": "gatekube.page-updates", "original-partition": "1", "original-offset": "2", "failed-at": "1798338341.849"}, "value": "{not json"}
+{"key": "v1.38:concepts/workloads/pods/_index.md", "offset": 1, "headers": {"attempt": "3", "error": "ContentMismatch: concepts/workloads/pods/_index.md@0efa660f0f28: content sha differs", "reason": "max_attempts", "original-topic": "gatekube.page-updates", "original-partition": "1", "original-offset": "5", "failed-at": "1798338357.881"}, "value": "{\"action\": \"upsert\", \"content_sha\": \"ffffffffffffffffffffffffffffffffffffffff\", \"from_commit\": \"0efa660f0f281d34ef268eb54c2d8bd5d333a4dd\", \"message_id\": \"12f16e5c075e9bfc90664f104702922bcdbf999bbd5baa719d1af1228e9fd366\", \"page_path\": \"concepts/workloads/pods/_index.md\", \"polled_at\": \"2026-12-27T02:2"}

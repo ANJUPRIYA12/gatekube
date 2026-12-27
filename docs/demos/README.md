@@ -17,25 +17,35 @@ stub's timestamps is ≥ 3 s each time (the client obeyed `retry-after`, no hamm
 `status: answered, llm: groq` *(the app thinks it talked to Groq; the reply is the stub's
 recorded text)*. Once the demo budget (`LLM_DAILY_BUDGET_DEMO=3` calls) is used, later asks
 return `status: budget_exhausted` with `closest_sections` filled and `answer: null` — the user
-still gets the best matching sections. **Observed:** not run yet (needs phase-2 `/ask`).
+still gets the best matching sections.
+**Observed 2026-12-27** (`eval/results/demo-01-groq-rate-limit-2026-12-27.txt`, local stub, not Groq):
+stub log `429` at 02:24:18, `429` at 02:24:22, `200` at 02:24:25, so both `retry-after 3s` waits were obeyed.
+Asks 1-3 used 6 stub calls (the budget is per model: writer + checker), and ask 4 returned
+`budget_exhausted` with 5 `closest_sections`. Asks 1-3 ended `refused` because the stub's canned
+text does not pass the citation check. This checks the mechanics only, not quality.
 
 ## 2. Database down
 **Expected (target behaviour):** with the DB stopped, `/search` and `/ask` return **503** quickly
 (not a hang, not 500), `/healthz` stays up and reports the database as down, and everything
 answers 200 again once the DB is back, without restarting the API.
 
-**Observed 2026-12-27 with the pre-fix image** (`gatekube-api:loadtest-b29c48b`, API started
-while the database was unreachable): the process **exited at start-up** (exit code 3,
-`psycopg.OperationalError: connection failed ... Connection refused`), so `/healthz` did not
-answer at all. That is the gap this demo exists to show; re-run `02-db-down.sh` after the
-connection-pool change to record the fixed behaviour.
+**Observed 2026-12-27, pre-fix image** (`gatekube-api:loadtest-b29c48b`): the API **exited at
+start-up** when the DB was unreachable (exit code 3, `psycopg.OperationalError`).
+
+**Observed 2026-12-27 after the fix** (decision 0009; `eval/results/demo-02-db-down-2026-12-27.txt`):
+DB up → `/readyz` 200, `/search` 200. DB stopped → `/healthz` 200 (process up), `/readyz` and
+`/search` **503 "database unavailable"**. DB back → `/readyz` and `/search` 200 again, same
+container, no restart. `/ask` answered 200 with `status: error` throughout because no recorded AI
+replies exist yet (they need a Groq key).
 
 ## 3. Kafka poison message
-**Expected:** the consumer log shows three failed attempts for the bad message, then it is
-published to the failed-messages topic (offset +1) with headers naming the error and attempt
-count; the main topic keeps flowing. Re-sending a valid change for the same page twice leaves
-the section counts unchanged (idempotent: fingerprints match, nothing re-embedded).
-**Observed:** not run yet (phase-4 stack; topic names may need `TOPIC=` / `DLQ=`).
+**Expected:** a valid update is applied once, and sending it again is a duplicate (database digest unchanged).
+A malformed message goes to `gatekube.page-updates.dlq` **at once** (it can never succeed, so
+no retries; decision 0031). An update that always fails is retried (2 s, 4 s) and goes to the DLQ
+after **3 attempts**. Neither failure changes the database.
+**Observed 2026-12-27** (`eval/results/demo-03-kafka-dlq-2026-12-27.txt`, full index, local
+Kafka 4.4.0): exactly that. Digest `7c2fff19…` before, after, after the replay and after both
+failures. DLQ headers carry `reason=permanent attempt=1` and `reason=max_attempts attempt=3`.
 
 ## 4. Bad canary → automatic rollback
 The "bad" release is the good image plus `deploy/canary-demo/fault_app.py`: ~30 % of
