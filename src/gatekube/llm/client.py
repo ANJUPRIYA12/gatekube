@@ -19,6 +19,7 @@ from gatekube.llm.types import (
     LLMUnavailable,
     RateLimited,
 )
+from gatekube.observability import observe_llm_call
 from gatekube.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -37,9 +38,13 @@ class ManagedClient:
         key = req.cache_key()
         hit = self.cache.get(key)
         if hit is not None:
+            observe_llm_call(req.model, req.purpose, "cache")
             return hit
         self.ledger.consume(req.model, req.purpose)
         reply = self.inner.complete(req)
+        observe_llm_call(
+            req.model, req.purpose, reply.source, reply.prompt_tokens, reply.completion_tokens
+        )
         if reply.text:
             self.cache.put(key, reply)
         return reply

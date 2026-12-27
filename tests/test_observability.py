@@ -69,3 +69,43 @@ def test_observe_answer_and_search_timer():
 def test_tracing_off_without_endpoint(monkeypatch):
     monkeypatch.delenv("OTEL_EXPORTER_OTLP_ENDPOINT", raising=False)
     assert obs.setup_tracing(FastAPI()) is False
+
+
+def test_llm_calls_and_answers_are_counted():
+    from prometheus_client import REGISTRY
+
+    from gatekube.llm.client import ManagedClient
+    from gatekube.llm.fake import FakeLLMClient
+    from gatekube.llm.types import LLMRequest
+
+    class Ledger:
+        def consume(self, model, purpose):
+            pass
+
+    class Cache(dict):
+        def put(self, k, v):
+            self[k] = v
+
+    def calls(source):
+        v = REGISTRY.get_sample_value(
+            "llm_calls_total", {"model": "m-obs", "purpose": "tests", "source": source}
+        )
+        return v or 0.0
+
+    c = ManagedClient(FakeLLMClient(), Ledger(), Cache())
+    req = LLMRequest(model="m-obs", messages=(("user", "hi"),), max_tokens=16, purpose="tests")
+    c.complete(req)
+    c.complete(req)  # second time from the cache
+    assert calls("fake") == 1
+    assert calls("cache") == 1
+
+    before = REGISTRY.get_sample_value("answers_total", {"status": "refused"}) or 0.0
+    client = TestClient(
+        create_app(
+            search_fn=lambda q, v, m: [],
+            answer_fn=lambda q, v: {"status": "refused"},
+            load_models=False,
+        )
+    )
+    client.post("/ask", json={"question": "x", "version": "v1.38"})
+    assert REGISTRY.get_sample_value("answers_total", {"status": "refused"}) == before + 1

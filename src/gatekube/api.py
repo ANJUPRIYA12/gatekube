@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from gatekube.observability import observe_answer
 from gatekube.search.retrieve import MODES
 from gatekube.settings import Settings, get_settings
 from gatekube.types import Hit, hit_json
@@ -199,10 +200,12 @@ def create_app(
         t0 = time.perf_counter()
         with work_slot():  # outside the try: a busy 503 must not become an "error" body
             try:
-                return state["ask"](q, body.version)
+                result = state["ask"](q, body.version)
             except Exception:
                 log.exception("POST /ask failed")
-                return _error_body(body.version, t0)
+                result = _error_body(body.version, t0)
+        observe_answer(result.get("status") or "error")
+        return result
 
     return app
 
