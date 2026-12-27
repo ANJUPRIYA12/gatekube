@@ -56,6 +56,7 @@ services:
     image: gatekube-api:dev
     profiles: ["app"]
     command: ["gatekube", "consume"]
+    healthcheck: {disable: true}   # the image's check is for the API
     environment: *appenv
     volumes: ["updates-data:/data"]
     mem_limit: 768m
@@ -68,6 +69,7 @@ services:
     profiles: ["app"]
     # One-shot; run on a schedule with: docker compose --profile app run --rm poller
     command: ["gatekube", "poll"]
+    healthcheck: {disable: true}
     environment: *appenv
     volumes: ["updates-data:/data"]
     restart: "no"

@@ -1,0 +1,35 @@
+{{- if .Values.poller.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "gatekube.fullname" . }}-poller
+  labels:
+    {{- include "gatekube.labels" . | nindent 4 }}
+    app.kubernetes.io/component: poller
+spec:
+  schedule: {{ .Values.poller.schedule | quote }}
+  suspend: {{ .Values.poller.suspend }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels: {{- include "gatekube.selector" (dict "root" . "component" "poller") | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          securityContext: {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: poller
+              image: {{ include "gatekube.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              securityContext: {{- toYaml .Values.securityContext | nindent 16 }}
+              command: ["gatekube", "poll"]
+              {{- include "gatekube.appEnv" . | nindent 14 }}
+              {{- include "gatekube.appVolumeMounts" . | nindent 14 }}
+              resources: {{- toYaml .Values.poller.resources | nindent 16 }}
+          {{- include "gatekube.appVolumes" . | nindent 10 }}
+{{- end }}

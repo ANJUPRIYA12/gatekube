@@ -1,0 +1,34 @@
+{{- if .Values.indexJob.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "gatekube.fullname" . }}-index
+  labels:
+    {{- include "gatekube.labels" . | nindent 4 }}
+    app.kubernetes.io/component: index
+  annotations:
+    # After the release's resources exist (in-cluster Postgres included). Idempotent:
+    # unchanged sections are skipped, so re-running on upgrade is cheap.
+    "helm.sh/hook": post-install{{ if .Values.indexJob.onUpgrade }},post-upgrade{{ end }}
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  backoffLimit: {{ .Values.indexJob.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.indexJob.activeDeadlineSeconds }}
+  template:
+    metadata:
+      labels: {{- include "gatekube.selector" (dict "root" . "component" "index") | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: index
+          image: {{ include "gatekube.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          command: ["sh", "-c", "gatekube fetch && gatekube index --out /tmp/results"]
+          {{- include "gatekube.appEnv" . | nindent 10 }}
+          {{- include "gatekube.appVolumeMounts" . | nindent 10 }}
+          resources: {{- toYaml .Values.indexJob.resources | nindent 12 }}
+      {{- include "gatekube.appVolumes" . | nindent 6 }}
+{{- end }}

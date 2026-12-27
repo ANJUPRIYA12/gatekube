@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gatekube
+description: Version-aware RAG over the Kubernetes docs - API, update consumer, poller, index job
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

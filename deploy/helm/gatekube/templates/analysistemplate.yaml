@@ -1,0 +1,39 @@
+{{- if .Values.rollout.enabled }}
+{{- $name := printf "%s-api" (include "gatekube.fullname" .) -}}
+{{- $a := .Values.rollout.analysis -}}
+{{- $sel := `route=~"/search|/ask",rollouts_pod_template_hash="{{args.canary-hash}}"` -}}
+# Canary health from Prometheus, canary pods only. A failed measurement aborts the
+# Rollout: traffic goes back to the stable ReplicaSet and the canary is scaled down.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: {{ $name }}-canary
+  labels: {{- include "gatekube.labels" . | nindent 4 }}
+spec:
+  args:
+    - name: canary-hash
+  metrics:
+    - name: error-rate
+      interval: {{ $a.interval }}
+      count: {{ $a.count }}
+      failureLimit: {{ $a.failureLimit }}
+      successCondition: result[0] <= {{ $a.errorRateMax }}
+      provider:
+        prometheus:
+          address: {{ $a.prometheusAddress }}
+          query: |
+            (sum(rate(http_requests_total{ {{- $sel }},status=~"5.."}[1m])) or vector(0))
+            /
+            clamp_min((sum(rate(http_requests_total{ {{- $sel }}}[1m])) or vector(0)), 1e-9)
+    - name: p95-latency
+      interval: {{ $a.interval }}
+      count: {{ $a.count }}
+      failureLimit: {{ $a.failureLimit }}
+      # NaN = no requests measured yet; the error-rate metric already guards that case.
+      successCondition: isNaN(result[0]) || result[0] <= {{ $a.p95LatencySecondsMax }}
+      provider:
+        prometheus:
+          address: {{ $a.prometheusAddress }}
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{ {{- $sel }}}[2m])))
+{{- end }}

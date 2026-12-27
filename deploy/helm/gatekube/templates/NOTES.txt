@@ -1,0 +1,6 @@
+gatekube {{ .Chart.AppVersion }} installed as {{ .Release.Name }}.
+API: kubectl port-forward svc/{{ include "gatekube.fullname" . }}-api 8000:{{ .Values.api.service.port }}
+     curl 'localhost:8000/search?q=pod+quota&version=v1.38'
+{{- if .Values.rollout.enabled }}
+Canary: kubectl argo rollouts get rollout {{ include "gatekube.fullname" . }}-api --watch
+{{- end }}

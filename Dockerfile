@@ -16,6 +16,7 @@ RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     uv sync --frozen --no-dev --extra models --no-install-project
 COPY src ./src
+COPY config ./config
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     uv sync --frozen --no-dev --extra models
@@ -31,7 +32,7 @@ FROM base AS runtime
 RUN command -v git >/dev/null || { apt-get update -qq \
     && apt-get install -y -qq --no-install-recommends git >/dev/null \
     && rm -rf /var/lib/apt/lists/*; }
-RUN useradd --uid 10001 --create-home app
+RUN useradd --uid 10001 --create-home app && mkdir /data && chown app /data
 COPY --from=build --chown=app /app /app
 COPY --from=build --chown=app /models /models
 USER app
