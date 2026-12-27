@@ -44,7 +44,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run gatekube fetch                   # download pinned docs into data/
 uv run gatekube index                   # chunk, fingerprint, embed, store
 uv run gatekube eval-retrieval          # 4-way retrieval comparison -> eval/results/
-uv run gatekube bench                   # memory + latency in a 512 MB container
+uv run python bench/run_bench.py        # memory + latency in a 512 MB container
 uv sync --extra models --extra tracing  # + optional Langfuse tracing (LANGFUSE_* env)
 uv run gatekube eval-answers --split dev --limit 20   # answer eval (resumable; --run NAME)
 uv run python eval/answer_eval.py --ids q001,q002     # same, as a script
