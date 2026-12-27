@@ -1,0 +1,48 @@
+# Tiny fixture set in the docs/contracts.md section 1 schema (not real eval questions).
+- id: q001
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How do I scale a StatefulSet?"
+  expected:
+    - {page_path: tasks/scale.md, anchor: scaling}
+  answer_facts:
+    - "kubectl scale statefulsets <name> --replicas=<n>"
+  wrong_version_facts: []
+  evidence: "Use kubectl scale statefulsets web --replicas=5"
+  check: self-checked
+- id: q002
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Which flag turns on the new scaler?"
+  expected:
+    - {page_path: tasks/scale.md, anchor: flags}
+  answer_facts:
+    - "--old-scaler"
+  wrong_version_facts:
+    - "--new-scaler"
+  evidence: "..."
+  check: self-checked
+- id: q003
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "What is the airspeed of a swallow?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: ""
+  check: self-checked
+- id: q004
+  split: holdout
+  kind: ordinary
+  version: v1.38
+  question: "What do Secrets hold?"
+  expected:
+    - {page_path: concepts/secret.md, anchor: intro}
+  answer_facts:
+    - "passwords"
+  wrong_version_facts: []
+  evidence: "Secrets hold passwords."
+  check: self-checked

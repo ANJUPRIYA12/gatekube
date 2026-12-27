@@ -1,0 +1,7 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+# copied from ../eval/results at build time (scripts/copy-quality.mjs)
+public/quality/*.json

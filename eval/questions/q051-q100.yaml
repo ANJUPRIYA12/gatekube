@@ -1,0 +1,794 @@
+# Phase 2 test questions q051-q100 (see docs/contracts.md section 1).
+# Checked by eval/tools/check_questions_q051.py. "self-checked" = drafted and verified
+# against the pinned docs by the drafting agent; the user has not reviewed them yet.
+
+# ---------------------------------------------------------------- batch q051-q060
+- id: q051
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "Our batch Jobs have backoffLimit 0 and they die whenever we drain a node. Can I make node drains not count as a Job failure?"
+  expected:
+    - {page_path: tasks/job/pod-failure-policy.md, anchor: pod-failure-policy-ignore}
+  answer_facts:
+    - "Use a Pod failure policy to ignore Pod disruptions so they do not increment the retry counter towards .spec.backoffLimit"
+    - "Without the policy, the disruption terminates the whole Job when backoffLimit is 0"
+  wrong_version_facts: []
+  evidence: |
+    With the following example, you can learn how to use Pod failure policy to
+    ignore Pod disruptions from incrementing the Pod retry counter towards the
+    `.spec.backoffLimit` limit.
+    For comparison, if the Pod failure policy was disabled the Pod disruption would
+    result in terminating the entire Job (as the `.spec.backoffLimit` is set to 0).
+  check: self-checked
+
+- id: q052
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "My pod needs both 2Mi and 1Gi huge pages. How do I declare the emptyDir volumes, and can hugepage requests differ from limits?"
+  expected:
+    - {page_path: tasks/manage-hugepages/scheduling-hugepages.md, anchor: api}
+  answer_facts:
+    - "With multiple huge page sizes, all volume mounts must use medium: HugePages-<hugepagesize> (e.g. HugePages-2Mi, HugePages-1Gi)"
+    - "Huge page requests must equal the limits"
+  wrong_version_facts: []
+  evidence: |
+    A pod may consume multiple huge page sizes in a single pod spec. In this case it
+    must use `medium: HugePages-<hugepagesize>` notation for all volume mounts.
+    - Huge page requests must equal the limits. This is the default if limits are
+    specified, but requests are not.
+  check: self-checked
+
+- id: q053
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Can I request a GPU in resources.requests only and leave limits empty?"
+  expected:
+    - {page_path: tasks/manage-gpus/scheduling-gpus.md, anchor: using-device-plugins}
+  answer_facts:
+    - "No: GPUs are specified in limits; you cannot specify GPU requests without limits"
+    - "If both are set, requests and limits must be equal; a limit alone is also used as the request"
+  wrong_version_facts: []
+  evidence: |
+    GPUs are only supposed to be specified in the `limits` section, which means:
+    * You can specify GPU `limits` without specifying `requests`, because
+    Kubernetes will use the limit as the request value by default.
+    * You can specify GPU in both `limits` and `requests` but these two values
+    must be equal.
+    * You cannot specify GPU `requests` without specifying `limits`.
+  check: self-checked
+
+- id: q054
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "I have 7 replicas and a PDB with minAvailable: \"50%\". How many pods have to stay up during a drain, 3 or 4?"
+  expected:
+    - {page_path: tasks/run-application/configure-pdb.md, anchor: rounding-logic-when-specifying-percentages}
+  answer_facts:
+    - "4 Pods: Kubernetes rounds up to the nearest integer"
+  wrong_version_facts: []
+  evidence: |
+    For example, if you have 7 Pods and you set `minAvailable` to `"50%"`, it's not
+    immediately obvious whether that means 3 Pods or 4 Pods must be available. Kubernetes
+    rounds up to the nearest integer, so in this case, 4 Pods must be available.
+  check: self-checked
+
+- id: q055
+  split: holdout
+  kind: version_diff
+  version: v1.37
+  question: "On 1.37, can I just set updateStrategy type Recreate on a StatefulSet, or do I need to turn something on first?"
+  expected:
+    - {page_path: concepts/workloads/controllers/statefulset.md, anchor: recreate}
+  answer_facts:
+    - "Recreate for StatefulSets is alpha in v1.37 and the StatefulSetRecreateStrategy feature gate is disabled by default"
+    - "Enable the StatefulSetRecreateStrategy feature gate on the kube-controller-manager and the kube-apiserver"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [alpha] (feature gate StatefulSetRecreateStrategy, disabled by default)
+    Because this is an alpha feature, you must enable the `StatefulSetRecreateStrategy`
+    feature gate
+    on the kube-controller-manager and the kube-apiserver to use this strategy.
+  check: self-checked
+
+- id: q056
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Is HTTP/2 cleartext (h2c) for httpGet probes usable out of the box in 1.38, or is it still behind a disabled feature gate?"
+  expected:
+    - {page_path: concepts/workloads/pods/probes.md, anchor: http-probes}
+  answer_facts:
+    - "In v1.38 the H2CContainerProbe feature is beta and its feature gate is enabled by default"
+    - "Set protocol: HTTP2 on the httpGet probe; it requires scheme: HTTP"
+  wrong_version_facts:
+    - "v1.37 [alpha]"
+    - "H2CContainerProbe, disabled by default"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate H2CContainerProbe, enabled by default)
+    You can configure an HTTP probe to use HTTP/2 cleartext (h2c) by setting the
+    `protocol` field to `HTTP2`.
+    Setting `protocol: HTTP2` requires `scheme: HTTP` (the default);
+  check: self-checked
+
+- id: q057
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "How much does Amazon EKS charge per hour for a cluster's control plane?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "grep -iE '\\bEKS\\b|elastic kubernetes service' over v1.38 concepts/tasks/setup: 0 hits; 'pric(e|ing)': 1 unrelated hit (Windows Server link). Top search hits are generic control-plane sections with no pricing."
+  check: self-checked
+
+- id: q058
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How many hugepages-1Gi should I give a PostgreSQL pod to get the best performance?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: huge pages are documented, but no sizing advice for any database. grep -i 'postgres' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: manage-hugepages API/before-you-begin, which only describe resource names and rules."
+  check: self-checked
+
+- id: q059
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I set --pod-autoscale-burst on kube-controller-manager so the HPA scales up faster?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Made-up flag. grep -i 'autoscale-burst' over v1.37 concepts/tasks/setup: 0 hits. Top search hits are HPA sections (scale to zero, walkthrough, tolerance) that do not mention such a flag."
+  check: self-checked
+
+- id: q060
+  split: holdout
+  kind: unanswerable
+  version: v1.36
+  question: "What changed in the Job API in Kubernetes 1.40?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Kubernetes 1.40 does not exist at the pinned commits (newest is v1.38). grep -E '1\\.40' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: kubernetes-api API changes, workload-api, Job sections for v1.36."
+  check: self-checked
+
+# ---------------------------------------------------------------- batch q061-q070
+- id: q061
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "A StatefulSet pod is stuck terminating on a dead node. What's the command to force delete it, and what's the risk?"
+  expected:
+    - {page_path: tasks/run-application/force-delete-stateful-set-pod.md, anchor: force-deletion}
+  answer_facts:
+    - "kubectl delete pods <pod> --grace-period=0 --force"
+    - "Force deletion does not wait for the kubelet; the name is freed so a replacement with the same identity can be created while the old Pod may still be running, violating at-most-one semantics"
+  wrong_version_facts: []
+  evidence: |
+    Force deletions **do not** wait for confirmation from the kubelet that the Pod has been terminated.
+    This would let the StatefulSet controller create a replacement
+    Pod with that same identity; this can lead to the duplication of a still-running Pod,
+    will violate the at most one semantics that StatefulSet is designed to guarantee.
+    kubectl delete pods <pod> --grace-period=0 --force
+  check: self-checked
+
+- id: q062
+  split: holdout
+  kind: ordinary
+  version: v1.38
+  question: "Why do my manual edits to /etc/hosts inside a container disappear, and why does the kubelet own that file anyway?"
+  expected:
+    - {page_path: tasks/network/customize-hosts-file-for-pods.md, anchor: why-does-kubelet-manage-the-hosts-file}
+  answer_facts:
+    - "The kubelet manages the hosts file so the container runtime cannot modify it after containers start"
+    - "Manual changes to the hosts file are lost when the container exits"
+  wrong_version_facts: []
+  evidence: |
+    `hosts` file for each container of the Pod to prevent the container runtime from
+    modifying the file after the containers have already been started.
+    If you make manual changes to the hosts file,
+    those changes are lost when the container exits.
+  check: self-checked
+
+- id: q063
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "I want an env var value to literally contain $(PROTOCOL) instead of being expanded. How do I escape it?"
+  expected:
+    - {page_path: tasks/inject-data-application/define-interdependent-environment-variables.md, anchor: define-an-environment-dependent-variable-for-a-container}
+  answer_facts:
+    - "Escape it with a double $: $$(VAR_NAME); escaped references are never expanded"
+    - "A variable referenced before it is defined (later in the env list) is left as a plain string"
+  wrong_version_facts: []
+  evidence: |
+    The `$(VAR_NAME)` syntax can be escaped with a double `$`, ie: `$$(VAR_NAME)`.
+    Escaped references are never expanded, regardless of whether the referenced variable
+    is defined or not.
+    Note that order matters in the `env` list. An environment variable is not considered
+    "defined" if it is specified further down the list.
+  check: self-checked
+
+- id: q064
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My password has $ and ! in it and kubectl create secret --from-literal mangles it. How should I pass it?"
+  expected:
+    - {page_path: tasks/configmap-secret/managing-secret-using-kubectl.md, anchor: use-raw-data}
+  answer_facts:
+    - "Wrap the value in single quotes so the shell does not interpret special characters like $, \\, *, = and !"
+  wrong_version_facts: []
+  evidence: |
+    --from-literal=password='S!B\*d$zDsb='
+    You must use single quotes `''` to escape special characters such as `$`, `\`,
+    `*`, `=`, and `!` in your strings. If you don't, your shell will interpret these
+    characters.
+  check: self-checked
+
+- id: q065
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "We're on 1.37. Can I set lifecycle.stopSignal: SIGUSR1 on a container without enabling any feature gate?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-termination.md, anchor: defining-custom-stop-signals}
+  answer_facts:
+    - "No: custom stop signals are alpha (since v1.33) and the ContainerStopSignals feature gate is disabled by default"
+    - "The Pod's spec.os.name must be set; Windows Pods only support SIGTERM and SIGKILL"
+  wrong_version_facts:
+    - "ContainerStopSignals, enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.33 [alpha] (feature gate ContainerStopSignals, disabled by default)
+    If the `ContainerStopSignals` feature gate is enabled, you can configure a custom stop signal
+    for your containers from the container Lifecycle. We require the Pod's `spec.os.name` field
+    For Pods scheduled to Windows nodes, we only support SIGTERM and SIGKILL as valid signals.
+  check: self-checked
+
+- id: q066
+  split: holdout
+  kind: version_diff
+  version: v1.36
+  question: "Is the per-HPA tolerance field under behavior.scaleUp GA on 1.36, and what's the default tolerance if I don't set it?"
+  expected:
+    - {page_path: concepts/workloads/autoscaling/horizontal-pod-autoscale.md, anchor: tolerance}
+  answer_facts:
+    - "In v1.36 configurable tolerance is beta (since v1.35), with the HPAConfigurableTolerance feature gate enabled by default; it is not GA"
+    - "If unset, the cluster-wide default tolerance of 10% applies (kube-controller-manager --horizontal-pod-autoscaler-tolerance)"
+  wrong_version_facts:
+    - "[stable]"
+    - "v1.37"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate HPAConfigurableTolerance, enabled by default)
+    If you don't set this field, the HPA applies the default cluster-wide tolerance of 10%. This
+    `--horizontal-pod-autoscaler-tolerance` command line argument. (You can't use the Kubernetes API
+  check: self-checked
+
+- id: q067
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "Which is faster at enforcing NetworkPolicy, Calico or Cilium? Are there any latency numbers?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: v1.38 has 'Use Calico/Cilium for NetworkPolicy' pages and addon listings, but no performance comparison. grep -i 'latency' over v1.38 concepts/tasks/setup returns no line mentioning Calico, Cilium or network-policy-provider; 'benchmark': 1 unrelated hit (node-problem-detector). Top search hits: declare-network-policy, addons, cilium/calico pages without numbers."
+  check: self-checked
+
+- id: q068
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "What uptime SLA does GKE Autopilot give for the Kubernetes control plane?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product question. grep -iE 'autopilot|\\bGKE\\b|\\bSLA\\b' over v1.37 concepts/tasks/setup: 11 hits, none about GKE Autopilot uptime (image paths, VPA 'autopilot' nickname, taint SLA-tier examples, a GKE load-balancer annotation, GKE auth plugin link, Calico-on-GKE steps). Top search hits: compatibility-version, production control plane, leader migration."
+  check: self-checked
+
+- id: q069
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I make a kustomize secretGenerator pull the secret values from HashiCorp Vault?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: secretGenerator is documented (managing-secret-using-kustomize), but not Vault. grep -i 'vault' over v1.37 concepts/tasks/setup: 1 hit, a service-account token audience example, nothing about kustomize. Top search hits: managing-secret-using-kustomize sections, kustomization generating-resources."
+  check: self-checked
+
+- id: q070
+  split: holdout
+  kind: unanswerable
+  version: v1.36
+  question: "How do I turn on Istio automatic sidecar injection for a namespace?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -i 'istio' over v1.36 concepts/tasks/setup: 4 hits (ingress controller list, addons, a service-mesh link), none about sidecar injection; 'sidecar.?injection|istio-injection': 0 hits. Top search hit (admission-webhooks-good-practices) only discusses generic webhook sidecar injection idempotency, not Istio's namespace setting."
+  check: self-checked
+
+# ---------------------------------------------------------------- batch q071-q080
+- id: q071
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "If I change a DaemonSet's pod template, do the pods get replaced automatically? What are the update strategy options and the default?"
+  expected:
+    - {page_path: tasks/manage-daemon/update-daemon-set.md, anchor: daemonset-update-strategy}
+  answer_facts:
+    - "Two strategies: OnDelete (new pods only after you manually delete old ones) and RollingUpdate"
+    - "RollingUpdate is the default; old pods are killed and new ones created automatically, at most one DaemonSet pod per node during the update"
+  wrong_version_facts: []
+  evidence: |
+    * `OnDelete`: With `OnDelete` update strategy, after you update a DaemonSet template, new
+    DaemonSet pods will *only* be created when you manually delete old DaemonSet
+    * `RollingUpdate`: This is the default update strategy.
+    will be created automatically, in a controlled fashion. At most one pod of
+    the DaemonSet will be running on each node during the whole update process.
+  check: self-checked
+
+- id: q072
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "I'm writing a kubectl plugin that should run as `kubectl foo bar baz`. What do I name the executable, and how does kubectl pick it when extra args are passed?"
+  expected:
+    - {page_path: tasks/extend-kubectl/kubectl-plugins.md, anchor: naming-a-plugin}
+  answer_facts:
+    - "Name it kubectl-foo-bar-baz (sub-commands separated by dashes) and put it on your PATH"
+    - "kubectl looks for the longest matching plugin name first, then passes remaining args and flags to the plugin"
+  wrong_version_facts: []
+  evidence: |
+    For example, a plugin that wishes to be invoked whenever the command `kubectl foo bar baz` is invoked by the user, would have the filename of `kubectl-foo-bar-baz`.
+    If you run `kubectl foo bar baz arg1 --flag=value arg2`, kubectl's plugin mechanism will first try to find the plugin with the longest possible name, which in this case
+    Upon having found a plugin with this name, kubectl then invokes that plugin, passing all args and flags after the plugin's name as arguments to the plugin process.
+  check: self-checked
+
+- id: q073
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "What patch type does kubectl patch use if I don't pass --type, and what happens to a list like containers with a JSON merge patch?"
+  expected:
+    - {page_path: tasks/manage-kubernetes-objects/update-api-object-kubectl-patch.md, anchor: use-a-json-merge-patch-to-update-a-deployment}
+  answer_facts:
+    - "The default --type is strategic (strategic merge patch)"
+    - "With a JSON merge patch you must specify the entire new list; it completely replaces the existing list"
+  wrong_version_facts: []
+  evidence: |
+    With a JSON merge patch, if you
+    want to update a list, you have to specify the entire new list. And the new list completely
+    replaces the existing list.
+    The default value for the `type` parameter is `strategic`. So in the preceding exercise, you
+  check: self-checked
+
+- id: q074
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "kubectl exec fails because my distroless image has no shell. How can I get a shell next to the running container to debug it?"
+  expected:
+    - {page_path: tasks/debug/debug-application/debug-running-pod.md, anchor: ephemeral-container-example}
+  answer_facts:
+    - "Use kubectl debug to add an ephemeral container, e.g. kubectl debug -it <pod> --image=busybox:1.28 --target=<container>"
+    - "--target shares the process namespace of the target container and must be supported by the container runtime"
+  wrong_version_facts: []
+  evidence: |
+    You can use the `kubectl debug` command to add ephemeral containers to a
+    kubectl debug -it ephemeral-demo --image=busybox:1.28 --target=ephemeral-demo
+    This command adds a new busybox container and attaches to it. The `--target`
+    parameter targets the process namespace of another container.
+    Note: The `--target` parameter must be supported by the Container Runtime.
+  check: self-checked
+
+- id: q075
+  split: holdout
+  kind: version_diff
+  version: v1.37
+  question: "On 1.37 with kube-proxy in nftables mode, can I reach a NodePort service via localhost? What do I need to enable?"
+  expected:
+    - {page_path: concepts/services-networking/service.md, anchor: type-nodeport}
+  answer_facts:
+    - "In v1.37 localhost NodePorts in nftables mode are alpha; the KubeProxyNFTablesLocalhostNodePorts feature gate is disabled by default and must be enabled"
+    - "--nodeport-addresses must explicitly include localhost (just 'all' is not enough)"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.38 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [alpha] (feature gate KubeProxyNFTablesLocalhostNodePorts, disabled by default)
+    - When using `nftables` mode, NodePort Services will be available on localhost when the
+    `KubeProxyNFTablesLocalhostNodePorts` feature gate is enabled, and
+    `--nodeport-addresses` is set to a value that explicitly includes `localhost`.
+    (Setting it to just `all` will _not_ enable localhost NodePort Services.)
+  check: self-checked
+
+- id: q076
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is cgroup v2 Memory QoS turned on by default for our 1.36 nodes?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-qos.md, anchor: memory-qos-with-cgroup-v2}
+  answer_facts:
+    - "No: in v1.36 Memory QoS is alpha (since v1.22) and the MemoryQoS feature gate is disabled by default"
+    - "It is a separate opt-in feature; disabling it does not change how Pods are classified into QoS classes"
+  wrong_version_facts:
+    - "enabled by default"
+    - "v1.37 [beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.22 [alpha] (feature gate MemoryQoS, disabled by default)
+    settings to apply, but it is a separate opt-in feature. Disabling Memory QoS
+    does not change how Pods are classified.
+  check: self-checked
+
+- id: q077
+  split: holdout
+  kind: unanswerable
+  version: v1.38
+  question: "Is the StatefulSet Recreate update strategy going GA in Kubernetes 1.39?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Future release. v1.38 docs only say Recreate is beta (enabled by default); no roadmap. grep -E '1\\.39' over v1.38 concepts/tasks/setup: 0 hits. Top search hits: statefulset recreate/rolling-updates/update-strategies, which state the v1.38 stage only."
+  check: self-checked
+
+- id: q078
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "Which Helm chart and values should I use to install prometheus-adapter so the HPA can scale on custom metrics?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: HPA custom metrics APIs are documented, but no adapter install. grep -i 'prometheus-adapter' over v1.37 concepts/tasks/setup: 0 hits; 'helm (chart|install)': 4 hits, none about metrics adapters. Top search hit: HPA walkthrough 'autoscaling on multiple metrics and custom metrics'."
+  check: self-checked
+
+- id: q079
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "How do I set a Karpenter NodePool's consolidationPolicy so it consolidates underutilized GPU nodes?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: node-autoscaling mentions Karpenter and generic consolidation, but says details depend on the autoscaler's configuration. grep -E 'WhenEmptyOrUnderutilized|consolidationPolicy' over v1.38 concepts/tasks/setup: 0 hits. Top search hits: node-autoscaling autoscaler-implementations and consolidation."
+  check: self-checked
+
+- id: q080
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "Which AWS EC2 instance type should I use for NVIDIA GPU worker nodes?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Cloud-product advice. grep -iE 'instance.type' over v1.36 concepts/tasks/setup: 2 hits, both EBS volume limits in storage-limits; '\\bEC2\\b': 2 unrelated hits. Top search hits: scheduling-gpus sections (device plugins, node labeller), which name no instance types."
+  check: self-checked
+
+# ---------------------------------------------------------------- batch q081-q090
+- id: q081
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "If I don't set dnsPolicy, does my pod get the node's resolv.conf? And what should pods with hostNetwork: true use to resolve cluster services?"
+  expected:
+    - {page_path: concepts/services-networking/dns-pod-service.md, anchor: pod-s-dns-policy}
+  answer_facts:
+    - "No: if dnsPolicy is not set, ClusterFirst is used; \"Default\" (inherit from the node) is not the default"
+    - "hostNetwork Pods should explicitly set dnsPolicy: ClusterFirstWithHostNet, otherwise they fall back to the Default behaviour"
+  wrong_version_facts: []
+  evidence: |
+    Note: "Default" is not the default DNS policy. If `dnsPolicy` is not
+    explicitly specified, then "ClusterFirst" is used.
+    - "`ClusterFirstWithHostNet`": For Pods running with hostNetwork, you should
+    explicitly set its DNS policy to "`ClusterFirstWithHostNet`". Otherwise, Pods
+    running with hostNetwork and `"ClusterFirst"` will fallback to the behavior
+  check: self-checked
+
+- id: q082
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "My CronJob sometimes runs longer than its schedule interval and runs overlap. How do I stop a new run from starting while the old one is still going?"
+  expected:
+    - {page_path: concepts/workloads/controllers/cron-jobs.md, anchor: concurrency-policy}
+  answer_facts:
+    - "Set .spec.concurrencyPolicy: Forbid so the new run is skipped while the previous one is still running"
+    - "The default is Allow; Replace replaces the running Job with a new one"
+  wrong_version_facts: []
+  evidence: |
+    * `Allow` (default): The CronJob allows concurrently running Jobs
+    * `Forbid`: The CronJob does not allow concurrent runs; if it is time for a new Job run and the
+    previous Job run hasn't finished yet, the CronJob skips the new Job run.
+    * `Replace`: If it is time for a new Job run and the previous Job run hasn't finished yet, the
+    CronJob replaces the currently running Job run with a new Job run
+  check: self-checked
+
+- id: q083
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "When a node becomes unreachable, how long do its pods stay bound before eviction, and how can I keep a stateful pod there longer?"
+  expected:
+    - {page_path: concepts/scheduling-eviction/taint-and-toleration.md, anchor: taint-based-evictions}
+  answer_facts:
+    - "Kubernetes adds tolerations for not-ready and unreachable with tolerationSeconds=300, so Pods stay bound for 5 minutes"
+    - "Set your own NoExecute toleration for node.kubernetes.io/unreachable with a larger tolerationSeconds (e.g. 6000)"
+  wrong_version_facts: []
+  evidence: |
+    Note: Kubernetes automatically adds a toleration for
+    with `tolerationSeconds=300`,
+    These automatically-added tolerations mean that Pods remain bound to
+    Nodes for 5 minutes after one of these problems is detected.
+    tolerationSeconds: 6000
+  check: self-checked
+
+- id: q084
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "How can I get finished Jobs (succeeded or failed) deleted automatically a while after they complete?"
+  expected:
+    - {page_path: concepts/workloads/controllers/ttlafterfinished.md, anchor: cleanup-for-finished-jobs}
+  answer_facts:
+    - "Set .spec.ttlSecondsAfterFinished on the Job; the TTL-after-finished controller deletes it after the TTL"
+    - "The timer starts when the Job becomes Complete or Failed, and deletion is cascading (dependent objects too)"
+  wrong_version_facts: []
+  evidence: |
+    up finished Jobs (either `Complete` or `Failed`) automatically by specifying the
+    `.spec.ttlSecondsAfterFinished` field of a Job, as in this
+    The TTL-after-finished controller assumes that a Job is eligible to be cleaned up
+    TTL seconds after the Job has finished.
+    TTL-after-finished controller cleans up a job, it will delete it cascadingly, that is to say it will delete
+  check: self-checked
+
+- id: q085
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is hostnameOverride in the Pod spec GA in 1.36, and does it change the pod's DNS A record?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-hostname.md, anchor: hostname-with-pod-s-hostnameoverride}
+  answer_facts:
+    - "In v1.36 hostnameOverride is beta (since v1.35), HostnameOverride feature gate enabled by default; not GA"
+    - "It only changes the hostname/FQDN inside the Pod, not the Pod's A/AAAA records in cluster DNS"
+  wrong_version_facts:
+    - "[stable]"
+    - "v1.37"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate HostnameOverride, enabled by default)
+    Note: This only affects the hostname within the Pod; it does not affect the Pod's A or AAAA records in the cluster DNS server.
+  check: self-checked
+
+- id: q086
+  split: holdout
+  kind: version_diff
+  version: v1.38
+  question: "In 1.38, what's the maturity of DRA consumable capacity (several ResourceClaims sharing one device), and do I need to enable a feature gate?"
+  expected:
+    - {page_path: concepts/resource-management/dynamic-resource-allocation/dra-features.md, anchor: consumable-capacity}
+    - {page_path: concepts/resource-management/dynamic-resource-allocation/capacity-sharing.md, anchor: consumable-capacity}
+  answer_facts:
+    - "In v1.38 consumable capacity is stable (GA); the DRAConsumableCapacity feature gate is enabled by default"
+    - "It lets multiple independent ResourceClaims share one device while the scheduler tracks consumed capacity"
+  wrong_version_facts:
+    - "[beta]"
+    - "v1.36"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate DRAConsumableCapacity, enabled by default)
+    Consumable capacity lets multiple independent ResourceClaims share one device.
+  check: self-checked
+
+- id: q087
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "Which kubelet flag turns on DNS cache prefetching for Pods?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Made-up feature. grep -i 'prefetch' over v1.36 concepts/tasks/setup: 0 hits. Top search hits: nodelocaldns configuration/introduction, dns-custom-nameservers, dns-pod-service; none describe a kubelet prefetch flag."
+  check: self-checked
+
+- id: q088
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How do I set up Velero to back up my StatefulSet's PersistentVolumes to S3?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -iE 'velero' and '\\bS3\\b' over v1.36 concepts/tasks/setup: 0 hits each. Top search hits: run-replicated-stateful-application cleaning-up, StatefulSet volume claim templates / PVC retention."
+  check: self-checked
+
+- id: q089
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "What's the monthly price of the AKS Standard tier?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product pricing. grep -iE '\\bAKS\\b|azure kubernetes service' over v1.37 concepts/tasks/setup: 3 hits, all links (Azure CNI, AKS ingress controller, kubelogin), no pricing. Top search hits have very low scores and are unrelated."
+  check: self-checked
+
+- id: q090
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I use Argo CD sync waves so my CronJob is applied after its ConfigMap?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Third-party tool. grep -i 'argo' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: configure-pod-configmap, automated-tasks-with-cron-jobs, cron-jobs sections; none mention sync waves."
+  check: self-checked
+
+# ---------------------------------------------------------------- batch q091-q100
+- id: q091
+  split: holdout
+  kind: ordinary
+  version: v1.37
+  question: "What's the kubectl one-liner to autoscale a Deployment between 1 and 10 replicas targeting 50% average CPU?"
+  expected:
+    - {page_path: tasks/run-application/horizontal-pod-autoscale-walkthrough.md, anchor: create-horizontal-pod-autoscaler}
+  answer_facts:
+    - "kubectl autoscale deployment <name> --cpu=50% --min=1 --max=10"
+  wrong_version_facts: []
+  evidence: |
+    kubectl autoscale deployment php-apache --cpu=50% --min=1 --max=10
+    the number of replicas (by updating the Deployment) to maintain an average CPU utilization across all Pods of 50%.
+  check: self-checked
+
+- id: q092
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "We switched our CRD's storage version from v1beta1 to v1. How do we migrate existing objects and get v1beta1 out of status.storedVersions?"
+  expected:
+    - {page_path: tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning.md, anchor: upgrade-existing-objects-to-a-new-stored-version}
+  answer_facts:
+    - "Option 1: run a Storage Version Migration (a StorageVersionMigration resource); on success the old version is removed from status.storedVersions"
+    - "Option 2: rewrite all existing objects so they are stored as v1, then remove v1beta1 from status.storedVersions (e.g. kubectl patch with --subresource='status')"
+  wrong_version_facts: []
+  evidence: |
+    *Option 1:* Use Storage Version Migration
+    2. Once the migration succeeds, the old version will be removed from the CustomResourceDefinition `status.storedVersions` field.
+    *Option 2:* Manually upgrade the existing objects to a new stored version
+    3. Remove `v1beta1` from the CustomResourceDefinition `status.storedVersions` field.
+    kubectl patch customresourcedefinitions <CRD_Name> --subresource='status' --type='merge' -p '{"status":{"storedVersions":["v1"]}}'
+  check: self-checked
+
+- id: q093
+  split: holdout
+  kind: ordinary
+  version: v1.36
+  question: "What are the kubelet's default hard eviction thresholds on Linux, and if I override only memory.available do the others keep their defaults?"
+  expected:
+    - {page_path: concepts/scheduling-eviction/node-pressure-eviction.md, anchor: eviction-thresholds}
+  answer_facts:
+    - "Defaults: memory.available<100Mi, nodefs.available<10%, imagefs.available<15%, nodefs.inodesFree<5%, imagefs.inodesFree<5% (Linux)"
+    - "If you change any parameter, the others are not inherited and are set to zero, unless MergeDefaultEvictionSettings is true in the kubelet config"
+  wrong_version_facts: []
+  evidence: |
+    The kubelet has the following default hard eviction thresholds:
+    - `memory.available<100Mi` (Linux nodes)
+    - `nodefs.available<10%`
+    - `imagefs.available<15%`
+    These default values of hard eviction thresholds will only be set if none
+    of the parameters is changed. If you change the value of any parameter,
+    then the values of other parameters will not be inherited as the default
+    values and will be set to zero.
+    MergeDefaultEvictionSettings to true in the kubelet configuration file.
+  check: self-checked
+
+- id: q094
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Can I use kubectl port-forward for a UDP port? And can kubectl pick a free local port for me?"
+  expected:
+    - {page_path: tasks/access-application-cluster/port-forward-access-application-cluster.md, anchor: discussion}
+    - {page_path: tasks/access-application-cluster/port-forward-access-application-cluster.md, anchor: let-kubectl-choose-local-port}
+  answer_facts:
+    - "No UDP: kubectl port-forward is implemented for TCP ports only"
+    - "Yes: omit the local port, e.g. kubectl port-forward deployment/mongo :27017, and kubectl picks an unused local port"
+  wrong_version_facts: []
+  evidence: |
+    Note: `kubectl port-forward` is implemented for TCP ports only.
+    kubectl port-forward deployment/mongo :27017
+    The `kubectl` tool finds a local port number that is not in use
+  check: self-checked
+
+- id: q095
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "On 1.38, if I set CPU and memory in pod-level spec.resources, when is the Pod Guaranteed? Is pod-level resources still beta?"
+  expected:
+    - {page_path: concepts/workloads/pods/pod-qos.md, anchor: guaranteed}
+  answer_facts:
+    - "In v1.38 pod-level resources are stable (PodLevelResources feature gate enabled by default)"
+    - "The Pod needs a pod-level memory limit and request and a pod-level CPU limit and request, each greater than zero and equal"
+  wrong_version_facts:
+    - "v1.34 [beta]"
+    - "[beta]"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate PodLevelResources, enabled by default)
+    * The Pod must have a Pod-level memory limit and memory request, both greater than zero, and their values must be equal.
+    * The Pod must have a Pod-level CPU limit and CPU request, both greater than zero, and their values must be equal.
+  check: self-checked
+
+- id: q096
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can a gRPC liveness probe talk TLS to my server on 1.38 without turning on a feature gate? Does it verify the certificate?"
+  expected:
+    - {page_path: concepts/workloads/pods/probes.md, anchor: grpc-probes}
+  answer_facts:
+    - "Yes: in v1.38 gRPC probe TLS is beta and the GRPCContainerProbeTLS feature gate is enabled by default; set mode: TLS"
+    - "The kubelet uses InsecureSkipVerify, so it does not verify the server certificate; default mode is Plaintext"
+  wrong_version_facts:
+    - "v1.37 [alpha]"
+    - "GRPCContainerProbeTLS, disabled by default"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate GRPCContainerProbeTLS, enabled by default)
+    You can configure a gRPC probe to connect over TLS by setting the `mode` field
+    to `TLS`. When `mode` is set to `TLS`, the kubelet uses TLS with
+    `InsecureSkipVerify` (it does not verify the server certificate). The default
+    `mode` is `Plaintext`.
+  check: self-checked
+
+- id: q097
+  split: holdout
+  kind: unanswerable
+  version: v1.37
+  question: "What's the p99 latency overhead of calling a Pod through its ClusterIP Service instead of the Pod IP directly?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Benchmark question. grep -iE 'p99|99th percentile' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: run-single-instance-stateful-application, cluster-ip-allocation, headless services; none give latency numbers."
+  check: self-checked
+
+- id: q098
+  split: dev
+  kind: unanswerable
+  version: v1.37
+  question: "How do I install the NVIDIA GPU Operator with Helm?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Near-miss: scheduling-gpus says to install vendor drivers and device plugins and links vendor docs, but has no GPU Operator steps. grep -iE 'gpu.operator' over v1.37 concepts/tasks/setup: 0 hits. Top search hits: scheduling-gpus using-device-plugins and node-labeller."
+  check: self-checked
+
+- id: q099
+  split: dev
+  kind: unanswerable
+  version: v1.36
+  question: "How much does a managed Kubernetes cluster on DigitalOcean cost per month?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Managed-product pricing. grep -iE 'digitalocean|digital ocean' over v1.36 concepts/tasks/setup: 3 hits, all kubeadm troubleshooting about droplet IP addresses, no pricing. Top search hits: etcd, cluster-large, setup overview."
+  check: self-checked
+
+- id: q100
+  split: dev
+  kind: unanswerable
+  version: v1.38
+  question: "For a 3-node homelab, should I use k3s or kubeadm?"
+  expected: []
+  answer_facts: []
+  wrong_version_facts: []
+  evidence: "Opinion question. grep -iE 'k3s|homelab' over v1.38 concepts/tasks/setup: 8 hits (addons note, K3s rootless mode in kubelet-in-userns), none compare k3s with kubeadm. Top search hits are kubeadm setup pages that do not recommend one over the other."
+  check: self-checked

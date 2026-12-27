@@ -1,0 +1,43 @@
+# Demo 1: Groq rate limit (LOCAL STUB, recorded canned replies; NOT Groq, NOT a quality result) — 2026-12-27T02:24:36Z, git c12996c
+# 'refused' = the stub's canned reply does not pass the citation check; budget is per model (writer+checker), so 3/model = 6 stub calls.
+
+== ask 1 (stub answers 429, 429, then 200: the client must wait retry-after each time)
+{
+  "status": "refused",
+  "llm": "groq",
+  "attempts": 2,
+  "n_closest": 5
+}
+
+real	0m7.485s
+user	0m0.007s
+sys	0m0.004s
+== asks 2-4 (budget LLM_DAILY_BUDGET_DEMO=3 runs out)
+{
+  "status": "refused",
+  "llm": "groq",
+  "attempts": 2,
+  "n_closest": 5
+}
+{
+  "status": "refused",
+  "llm": "groq",
+  "attempts": 2,
+  "n_closest": 5
+}
+{
+  "status": "budget_exhausted",
+  "llm": "groq",
+  "attempts": 1,
+  "n_closest": 5
+}
+== stub log (timestamps show the waits)
+fake Groq on http://127.0.0.1:18900/openai/v1 (429 x2)
+02:24:18 request 1: 429, retry-after 3s
+02:24:22 request 2: 429, retry-after 3s
+02:24:25 request 3: 200 recorded reply
+02:24:25 request 4: 200 recorded reply
+02:24:26 request 5: 200 recorded reply
+02:24:27 request 6: 200 recorded reply
+02:24:28 request 7: 200 recorded reply
+02:24:29 request 8: 200 recorded reply

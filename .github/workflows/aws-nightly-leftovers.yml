@@ -1,0 +1,59 @@
+# Leftover check for AWS (phase 5). Two schedules:
+#   * hourly reaper  - destroys any gatekube session whose session-expires-at tag has passed
+#                      (backstop for the 4-hour limit if the session workflow itself failed)
+#   * nightly check  - same, and lists EVERYTHING billable in ap-south-2 and ap-south-1:
+#                      EKS clusters, EC2 instances, EBS volumes, Elastic IPs, load balancers,
+#                      NAT gateways. Fails (GitHub emails you) if anything is left.
+# Only resources tagged project=gatekube are ever deleted; anything else is reported only.
+# Uses only free list/describe APIs. Does nothing until the bootstrap stack and the repository
+# variables exist (it skips cleanly while AWS_DEPLOY_ROLE_ARN is unset).
+name: aws-nightly-leftovers
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # hourly reaper
+    - cron: "43 20 * * *"  # nightly full check, 02:13 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-leftovers
+  cancel-in-progress: false
+
+jobs:
+  leftovers:
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-24.04
+    environment: aws-cleanup
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_STATE_REGION: ${{ vars.TF_STATE_REGION }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-1
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Destroy expired gatekube sessions, then report everything billable
+        run: |
+          status=0
+          scripts/aws-leftovers.sh --destroy-expired | tee leftovers.txt || status=$?
+          if [[ $status -ne 0 ]]; then
+            echo "::error::Billable leftovers were found (see LEFTOVER lines). Expired gatekube sessions were destroyed; anything else needs you."
+            echo "-- re-check after cleanup --"
+            scripts/aws-leftovers.sh | tee -a leftovers.txt || true
+          fi
+          { echo '## AWS leftovers'; echo '```'; cat leftovers.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"

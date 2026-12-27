@@ -1,0 +1,29 @@
+# Render Blueprint for the gatekube API (free plan). NOT deployed by this repo: see
+# docs/deploy.md. Field names follow Render's blueprint spec; `type`, `name`, `runtime`,
+# `plan: free` and `autoDeploy` were checked against render-examples/fastapi on 2026-12-26.
+# The rest (dockerfilePath, healthCheckPath, region, envVars with sync: false) could not be
+# checked against render.com from the build environment: verify in Render's dashboard when
+# you apply the Blueprint.
+services:
+  - type: web
+    name: gatekube-api
+    runtime: docker
+    plan: free # free instances sleep when idle and have 512 MB RAM (docs/deploy.md)
+    region: singapore # closest Render region to India
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: false # deploy by hand after the quality gate is green
+    envVars:
+      - key: PORT
+        value: "8000" # the image's uvicorn listens on 8000
+      - key: DATABASE_URL # Neon connection string (sslmode=require); set in the dashboard
+        sync: false
+      - key: GROQ_API_KEY # secret; never committed. Empty -> fake client (labelled)
+        sync: false
+      - key: LLM_DAILY_BUDGET_DEMO
+        value: "40"
+      - key: LLM_DAILY_BUDGET_TESTS
+        value: "0" # the demo never spends the test budget
+      - key: MODEL_THREADS
+        value: "1"

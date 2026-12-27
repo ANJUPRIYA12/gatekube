@@ -1,0 +1,13 @@
+{
+  "kind": "retrieval",
+  "measured_at": "2026-12-20T10:00:00Z",
+  "git_sha": "aaaaaaa",
+  "llm": "none",
+  "corpus": {"v1.38": "c38", "v1.37": "c37", "v1.36": "c36"},
+  "question_ids": ["q001", "q002", "q003", "q004"],
+  "metrics": {
+    "keyword": {"hit_at_5": 0.50, "mrr_at_5": 0.40, "n": 4},
+    "hybrid_rerank": {"hit_at_5": 0.75, "mrr_at_5": 0.60, "n": 4}
+  },
+  "notes": "HAND-MADE TEST FIXTURE - not a measurement"
+}

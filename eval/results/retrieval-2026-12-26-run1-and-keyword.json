@@ -1,0 +1,3128 @@
+{
+  "metrics": {
+    "keyword": {
+      "n": 50,
+      "hit_at_5": 0.02,
+      "mrr_at_5": 0.01,
+      "by_version": {
+        "v1.36": {
+          "n": 16,
+          "hit_at_5": 0.0,
+          "mrr_at_5": 0.0
+        },
+        "v1.37": {
+          "n": 17,
+          "hit_at_5": 0.0,
+          "mrr_at_5": 0.0
+        },
+        "v1.38": {
+          "n": 17,
+          "hit_at_5": 0.0588,
+          "mrr_at_5": 0.0294
+        }
+      },
+      "by_kind": {
+        "ordinary": {
+          "n": 40,
+          "hit_at_5": 0.025,
+          "mrr_at_5": 0.0125
+        },
+        "version_diff": {
+          "n": 10,
+          "hit_at_5": 0.0,
+          "mrr_at_5": 0.0
+        }
+      },
+      "latency_ms_in_process": {
+        "p50": 0.5,
+        "p95": 3.8,
+        "note": "single process, warm models, sequential; includes DB + model time"
+      }
+    },
+    "vector": {
+      "n": 50,
+      "hit_at_5": 0.82,
+      "mrr_at_5": 0.6533,
+      "by_version": {
+        "v1.36": {
+          "n": 16,
+          "hit_at_5": 0.8125,
+          "mrr_at_5": 0.6094
+        },
+        "v1.37": {
+          "n": 17,
+          "hit_at_5": 0.8235,
+          "mrr_at_5": 0.7157
+        },
+        "v1.38": {
+          "n": 17,
+          "hit_at_5": 0.8235,
+          "mrr_at_5": 0.6324
+        }
+      },
+      "by_kind": {
+        "ordinary": {
+          "n": 40,
+          "hit_at_5": 0.8,
+          "mrr_at_5": 0.65
+        },
+        "version_diff": {
+          "n": 10,
+          "hit_at_5": 0.9,
+          "mrr_at_5": 0.6667
+        }
+      },
+      "latency_ms_in_process": {
+        "p50": 17.9,
+        "p95": 26.5,
+        "note": "single process, warm models, sequential; includes DB + model time"
+      }
+    },
+    "hybrid": {
+      "n": 50,
+      "hit_at_5": 0.8,
+      "mrr_at_5": 0.64,
+      "by_version": {
+        "v1.36": {
+          "n": 16,
+          "hit_at_5": 0.75,
+          "mrr_at_5": 0.5781
+        },
+        "v1.37": {
+          "n": 17,
+          "hit_at_5": 0.8235,
+          "mrr_at_5": 0.7059
+        },
+        "v1.38": {
+          "n": 17,
+          "hit_at_5": 0.8235,
+          "mrr_at_5": 0.6324
+        }
+      },
+      "by_kind": {
+        "ordinary": {
+          "n": 40,
+          "hit_at_5": 0.775,
+          "mrr_at_5": 0.6396
+        },
+        "version_diff": {
+          "n": 10,
+          "hit_at_5": 0.9,
+          "mrr_at_5": 0.6417
+        }
+      },
+      "latency_ms_in_process": {
+        "p50": 18.0,
+        "p95": 25.3,
+        "note": "single process, warm models, sequential; includes DB + model time"
+      }
+    },
+    "hybrid_rerank": {
+      "n": 50,
+      "hit_at_5": 0.88,
+      "mrr_at_5": 0.7473,
+      "by_version": {
+        "v1.36": {
+          "n": 16,
+          "hit_at_5": 0.875,
+          "mrr_at_5": 0.7208
+        },
+        "v1.37": {
+          "n": 17,
+          "hit_at_5": 1.0,
+          "mrr_at_5": 0.9118
+        },
+        "v1.38": {
+          "n": 17,
+          "hit_at_5": 0.7647,
+          "mrr_at_5": 0.6078
+        }
+      },
+      "by_kind": {
+        "ordinary": {
+          "n": 40,
+          "hit_at_5": 0.875,
+          "mrr_at_5": 0.7667
+        },
+        "version_diff": {
+          "n": 10,
+          "hit_at_5": 0.9,
+          "mrr_at_5": 0.67
+        }
+      },
+      "latency_ms_in_process": {
+        "p50": 706.0,
+        "p95": 1265.5,
+        "note": "single process, warm models, sequential; includes DB + model time"
+      }
+    }
+  },
+  "details": [
+    {
+      "mode": "keyword",
+      "id": "q001",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q002",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q003",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q004",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/security-context.md#set-the-security-context-for-a-pod"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q005",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q006",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q007",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#pod-level-resource-specification"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q008",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/resize-pod-resources.md#"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q009",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q010",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/kubelet-in-userns.md#"
+      ],
+      "top5": [
+        "concepts/cluster-administration/system-metrics.md#metric-lifecycle",
+        "concepts/overview/kubernetes-api.md#api-changes",
+        "concepts/scheduling-eviction/topology-spread-constraints.md#spread-constraint-definition",
+        "tasks/extend-kubernetes/custom-resources/custom-resource-definition-versioning.md#version-priority",
+        "concepts/cluster-administration/node-shutdown.md#enabling-graceful-node-shutdown"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q011",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q012",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#access-modes"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q013",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/projected-volumes.md#clustertrustbundle"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q014",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#changing-the-reclaim-policy-of-a-persistentvolume"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q015",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/storage-classes.md#default-storageclass"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q016",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/storage/ephemeral-volumes.md#lifecycle-and-persistentvolumeclaim"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q017",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/configmap.md#motivation"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q018",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/secret.md#"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q019",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/containers/images.md#image-pull-policy"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q020",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q021",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/nodes.md#node-controller"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q022",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/garbage-collection.md#background-deletion",
+        "concepts/architecture/garbage-collection.md#foreground-deletion"
+      ],
+      "top5": [
+        "tasks/access-application-cluster/service-access-application-cluster.md#cleaning-up",
+        "tasks/access-application-cluster/connecting-frontend-backend.md#cleaning-up",
+        "concepts/workloads/controllers/replicaset.md#deployment-recommended",
+        "concepts/workloads/controllers/deployment.md#strategy",
+        "concepts/workloads/controllers/replicationcontroller.md#replicaset"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q023",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q024",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/cluster-administration/logging.md#log-rotation"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q025",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q026",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/labels.md#list-and-watch-filtering"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q027",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/overview/working-with-objects/names.md#dns-subdomain-names"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q028",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods"
+      ],
+      "top5": [
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#create-a-limitrange-and-a-pod",
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q029",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q030",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/containers/cri.md#list-streaming"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q031",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/pod-security-admission.md#pod-security-admission-labels-for-namespaces"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q032",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/rbac-good-practices.md#listing-secrets"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q033",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/service-accounts.md#default-service-accounts"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q034",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q035",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q036",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q037",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q038",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q039",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/projected-volumes.md#podcertificate"
+      ],
+      "top5": [
+        "concepts/storage/volume-populators-and-data-sources.md#cross-namespace-data-sources",
+        "concepts/scheduling-eviction/dynamic-resource-allocation.md#device-binding-conditions",
+        "tasks/administer-cluster/reserve-compute-resources.md#enabling-qos-and-pod-level-cgroups",
+        "concepts/workloads/controllers/statefulset.md#persistentvolumeclaim-retention",
+        "concepts/cluster-administration/logging.md#container-log-streams"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q040",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q041",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/safely-drain-node.md#use-kubectl-drain-to-remove-a-node-from-service"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q042",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/storage-version.md#migrating-to-a-different-storage-version",
+        "tasks/administer-cluster/kms-provider.md#developing-a-kms-plugin-grpc-server"
+      ]
+    },
+    {
+      "mode": "keyword",
+      "id": "q043",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q044",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q045",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q046",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q047",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q048",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroup-drivers"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q049",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "keyword",
+      "id": "q050",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "setup/best-practices/cluster-large.md#"
+      ],
+      "top5": []
+    },
+    {
+      "mode": "vector",
+      "id": "q001",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit",
+        "tasks/configure-pod-container/assign-memory-resource.md#if-you-do-not-specify-a-memory-limit",
+        "concepts/configuration/manage-resources-containers.md#my-container-is-terminated",
+        "concepts/configuration/manage-resources-containers.md#requests-and-limits",
+        "tasks/configure-pod-container/assign-memory-resource.md#motivation-for-memory-requests-and-limits"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q002",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes",
+        "concepts/workloads/pods/probes.md#when-should-you-use-a-startup-probe",
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-a-liveness-command",
+        "concepts/workloads/pods/probes.md#liveness-probe",
+        "concepts/workloads/pods/pod-lifecycle.md#liveness-probe"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q003",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret",
+        "tasks/configure-pod-container/pull-image-private-registry.md#using-images-from-multiple-registries",
+        "concepts/containers/images.md#imagepullbackoff",
+        "concepts/containers/images.md#using-a-private-registry",
+        "tasks/configure-pod-container/pull-image-private-registry.md#"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q004",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/security-context.md#set-the-security-context-for-a-pod"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/image-volumes.md#before-you-begin",
+        "tasks/configure-pod-container/image-volumes.md#further-reading",
+        "tasks/configure-pod-container/create-hostprocess-pod.md#containerd-v1-7-and-greater",
+        "tasks/inject-data-application/downward-api-volume-expose-pod-information.md#store-pod-fields",
+        "tasks/configure-pod-container/configure-volume-storage.md#configure-a-volume-for-a-pod"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q005",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files",
+        "tasks/configure-pod-container/static-pod.md#pods-created-via-http",
+        "concepts/workloads/pods/static-pods.md#mirror-pods",
+        "concepts/security/api-server-bypass-risks.md#static-pods",
+        "tasks/configure-pod-container/static-pod.md#behavior-of-static-pods"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q006",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed",
+        "tasks/administer-cluster/memory-manager.md#placing-a-pod-in-the-guaranteed-qos-class",
+        "tasks/configure-pod-container/quality-service-pod.md#",
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-burstable",
+        "concepts/workloads/pods/pod-qos.md#guaranteed"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q007",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#pod-level-resource-specification"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#what-s-next",
+        "tasks/administer-cluster/manage-resources/cpu-default-namespace.md#for-app-developers",
+        "tasks/configure-pod-container/quality-service-pod.md#for-app-developers",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#for-app-developers",
+        "tasks/administer-cluster/manage-resources/memory-default-namespace.md#for-app-developers"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q008",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "tasks/configure-pod-container/resize-pod-resources.md#"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-resize-inplace",
+        "tasks/configure-pod-container/resize-pod-resources.md#",
+        "tasks/configure-pod-container/resize-pod-resources.md#example-resizing-pod-level-resources",
+        "tasks/configure-pod-container/resize-pod-resources.md#for-application-developers"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q009",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-references",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-configmaps",
+        "tasks/configure-pod-container/configure-pod-configmap.md#populate-a-volume-with-data-stored-in-a-configmap"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q010",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/administer-cluster/kubelet-in-userns.md#"
+      ],
+      "top5": [
+        "tasks/administer-cluster/kubelet-in-userns.md#creating-a-user-namespace",
+        "tasks/administer-cluster/kubelet-in-userns.md#",
+        "tasks/administer-cluster/kubelet-in-userns.md#configuring-cri",
+        "tasks/administer-cluster/kubelet-in-userns.md#see-also",
+        "tasks/administer-cluster/kubelet-in-userns.md#configuring-kubelet"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q011",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking"
+      ],
+      "top5": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking",
+        "concepts/storage/persistent-volumes.md#storage-object-in-use-protection",
+        "concepts/storage/persistent-volumes.md#expanding-persistent-volumes-claims",
+        "concepts/storage/persistent-volumes.md#phase",
+        "concepts/workloads/controllers/statefulset.md#persistentvolumeclaim-retention"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q012",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#access-modes"
+      ],
+      "top5": [
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#why-should-i-use-readwriteoncepod",
+        "concepts/storage/persistent-volumes.md#access-modes",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#before-you-begin",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#migrating-existing-persistentvolumes",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q013",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "concepts/storage/projected-volumes.md#clustertrustbundle"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#obtain-your-cluster-access-information",
+        "concepts/storage/projected-volumes.md#clustertrustbundle",
+        "concepts/storage/projected-volumes.md#podcertificate",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#configure-the-cluster"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q014",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#changing-the-reclaim-policy-of-a-persistentvolume"
+      ],
+      "top5": [
+        "tasks/run-application/run-single-instance-stateful-application.md#deleting-a-deployment",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "concepts/storage/persistent-volumes.md#reclaiming",
+        "tasks/run-application/delete-stateful-set.md#persistent-volumes",
+        "concepts/storage/persistent-volumes.md#expanding-persistent-volumes-claims"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q015",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-classes.md#default-storageclass"
+      ],
+      "top5": [
+        "concepts/storage/storage-classes.md#default-storageclass",
+        "concepts/storage/persistent-volumes.md#class-1",
+        "concepts/storage/persistent-volumes.md#class",
+        "concepts/storage/storage-classes.md#storageclass-objects",
+        "tasks/administer-cluster/change-default-storage-class.md#changing-the-default-storageclass"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q016",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/storage/ephemeral-volumes.md#lifecycle-and-persistentvolumeclaim"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-dynamic-volumes.md#dynamically-add-volumes-and-containers",
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "concepts/storage/ephemeral-storage.md#",
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q017",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/configuration/configmap.md#motivation"
+      ],
+      "top5": [
+        "concepts/configuration/configmap.md#motivation",
+        "concepts/extend-kubernetes/api-extension/custom-resources.md#should-i-use-a-configmap-or-a-custom-resource",
+        "concepts/configuration/configmap.md#configmap-object",
+        "concepts/configuration/configmap.md#configmaps-and-pods",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q018",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/configuration/secret.md#"
+      ],
+      "top5": [
+        "tasks/administer-cluster/decrypt-data.md#determine-whether-encryption-at-rest-is-already-enabled",
+        "concepts/configuration/secret.md#",
+        "tasks/administer-cluster/kms-provider.md#ensuring-all-secrets-are-encrypted",
+        "concepts/security/secrets-good-practices.md#configure-encryption-at-rest",
+        "concepts/security/_index.md#secrets"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q019",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/images.md#image-pull-policy"
+      ],
+      "top5": [
+        "concepts/containers/images.md#image-pull-policy",
+        "concepts/containers/images.md#updating-images",
+        "concepts/containers/images.md#imagepullbackoff",
+        "concepts/containers/images.md#pre-pulled-images",
+        "concepts/security/security-checklist.md#admission-controllers"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q020",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution"
+      ],
+      "top5": [
+        "concepts/containers/container-lifecycle-hooks.md#container-hooks",
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution",
+        "concepts/workloads/pods/pod-termination.md#pod-termination-flow",
+        "tasks/configure-pod-container/attach-handler-lifecycle-event.md#discussion",
+        "concepts/containers/container-lifecycle-hooks.md#hook-delivery-guarantees"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q021",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/nodes.md#node-controller"
+      ],
+      "top5": [
+        "concepts/workloads/pods/disruptions.md#pod-disruption-conditions",
+        "tasks/run-application/run-replicated-stateful-application.md#drain-a-node",
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#detection-of-kubelet-restarts",
+        "concepts/services-networking/network-policies.md#pod-lifecycle"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q022",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/garbage-collection.md#background-deletion",
+        "concepts/architecture/garbage-collection.md#foreground-deletion"
+      ],
+      "top5": [
+        "concepts/workloads/controllers/replicaset.md#deployment-recommended",
+        "concepts/workloads/controllers/deployment.md#",
+        "concepts/workloads/controllers/deployment.md#use-case",
+        "concepts/workloads/controllers/replicaset.md#isolating-pods-from-a-replicaset",
+        "concepts/workloads/controllers/replicaset.md#deleting-a-replicaset-and-its-pods"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q023",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet"
+      ],
+      "top5": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet",
+        "concepts/security/api-server-bypass-risks.md#kubelet-api",
+        "tasks/administer-cluster/securing-a-cluster.md#controlling-access-to-the-kubelet",
+        "concepts/architecture/control-plane-node-communication.md#node-to-control-plane",
+        "setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md#cannot-use-the-metrics-server-securely-in-a-kubeadm-cluster"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q024",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/cluster-administration/logging.md#log-rotation"
+      ],
+      "top5": [
+        "concepts/cluster-administration/logging.md#log-rotation",
+        "concepts/cluster-administration/logging.md#basic-logging-in-kubernetes",
+        "concepts/cluster-administration/system-logs.md#log-location",
+        "tasks/debug/debug-application/debug-pods.md#debugging-pods",
+        "concepts/cluster-administration/logging.md#container-log-streams"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q025",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown"
+      ],
+      "top5": [
+        "concepts/cluster-administration/node-shutdown.md#graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-termination",
+        "concepts/workloads/pods/pod-termination.md#",
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#kubelet-restarts"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q026",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/labels.md#equality-based-requirement",
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement",
+        "concepts/workloads/controllers/deployment.md#selector",
+        "concepts/overview/working-with-objects/labels.md#list-and-watch-filtering",
+        "concepts/workloads/controllers/replicaset.md#pod-selector"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q027",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/overview/working-with-objects/names.md#dns-subdomain-names"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/names.md#names",
+        "concepts/overview/working-with-objects/names.md#",
+        "concepts/overview/working-with-objects/names.md#rfc-1035-label-names",
+        "tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md#validation-rules",
+        "tasks/administer-cluster/quota-api-object.md#clean-up"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q028",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods"
+      ],
+      "top5": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods",
+        "tasks/administer-cluster/manage-resources/cpu-default-namespace.md#motivation-for-default-cpu-limits-and-requests",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#attempt-to-create-a-pod-that-exceeds-the-maximum-cpu-constraint",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#attempt-to-create-a-pod-that-does-not-meet-the-minimum-cpu-request"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q029",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity"
+      ],
+      "top5": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity",
+        "tasks/administer-cluster/extended-resource-node.md#for-cluster-administrators",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#create-a-resourcequota",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#before-you-begin",
+        "concepts/policy/resource-quotas.md#how-kubernetes-resourcequotas-work"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q030",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/cri.md#list-streaming"
+      ],
+      "top5": [
+        "concepts/containers/cri.md#list-streaming",
+        "concepts/containers/cri.md#upgrading",
+        "tasks/debug/debug-cluster/crictl.md#before-you-begin",
+        "concepts/containers/cri.md#",
+        "tasks/debug/debug-cluster/topology.md#device-plugin-resource-api"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q031",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/pod-security-admission.md#pod-security-admission-labels-for-namespaces"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#",
+        "setup/best-practices/enforcing-pod-security-standards.md#configure-all-cluster-namespaces",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#applying-to-all-namespaces",
+        "tasks/configure-pod-container/migrate-from-psp.md#review-namespace-permissions",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#requiring-the-baseline-pod-security-standard-with-namespace-labels"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q032",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/security/rbac-good-practices.md#listing-secrets"
+      ],
+      "top5": [
+        "concepts/security/rbac-good-practices.md#listing-secrets",
+        "concepts/security/secrets-good-practices.md#protect-secret-data-after-reading",
+        "concepts/configuration/secret.md#using-secrets-as-files-from-a-pod",
+        "concepts/security/secrets-good-practices.md#least-privilege-secrets",
+        "concepts/security/security-checklist.md#logs-and-auditing"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q033",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/service-accounts.md#default-service-accounts"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-service-account.md#use-the-default-service-account-to-access-the-api-server",
+        "concepts/security/service-accounts.md#assign-to-pod",
+        "concepts/security/application-security-checklist.md#service-account",
+        "tasks/configure-pod-container/configure-service-account.md#",
+        "tasks/configure-pod-container/configure-service-account.md#use-multiple-service-accounts"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q034",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ],
+      "top5": [
+        "setup/production-environment/_index.md#production-control-plane",
+        "concepts/windows/_index.md#",
+        "concepts/architecture/_index.md#",
+        "concepts/cluster-administration/compatibility-version.md#",
+        "setup/_index.md#what-s-next"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q035",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host"
+      ],
+      "top5": [
+        "concepts/windows/user-guide.md#taints-and-tolerations",
+        "tasks/debug/debug-cluster/windows.md#troubleshooting-node",
+        "concepts/security/pod-security-standards.md#pod-os-field",
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host",
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q036",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot"
+      ],
+      "top5": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#snapshot-using-etcdctl-options",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#volume-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#backing-up-an-etcd-cluster",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#restoring-an-etcd-cluster"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q037",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal"
+      ],
+      "top5": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#manual-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/cluster-shutdown-and-restart.md#check-certificate-expiration"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q038",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support"
+      ],
+      "top5": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support",
+        "tasks/administer-cluster/cpu-management-policies.md#cpu-policy-static--options",
+        "concepts/resource-management/resource-managers.md#cpu-manager",
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#about-exclusive-cpus",
+        "tasks/administer-cluster/cpu-management-policies.md#configuration"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q039",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/projected-volumes.md#podcertificate"
+      ],
+      "top5": [
+        "concepts/storage/projected-volumes.md#podcertificate",
+        "tasks/tls/certificate-rotation.md#before-you-begin",
+        "tasks/configure-pod-container/static-pod.md#pods-created-via-http",
+        "tasks/administer-cluster/kubelet-credential-provider.md#configure-a-kubelet-credential-provider",
+        "concepts/storage/projected-volumes.md#clustertrustbundle"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q040",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver"
+      ],
+      "top5": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver",
+        "concepts/storage/storage-limits.md#csi-volume-attach-limits-and-cluster-autoscaler",
+        "concepts/storage/storage-capacity.md#rescheduling",
+        "concepts/storage/volumes.md#csi",
+        "concepts/storage/ephemeral-volumes.md#csi-ephemeral-volumes"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q041",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/safely-drain-node.md#use-kubectl-drain-to-remove-a-node-from-service"
+      ],
+      "top5": [
+        "concepts/workloads/pods/disruptions.md#pdb-example",
+        "tasks/administer-cluster/safely-drain-node.md#",
+        "tasks/administer-cluster/safely-drain-node.md#configure-poddisruptionbudget",
+        "concepts/security/linux-kernel-security-constraints.md#what-s-next",
+        "tasks/configure-pod-container/migrate-from-psp.md#eliminate-non-standard-options"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q042",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted"
+      ],
+      "top5": [
+        "tasks/administer-cluster/decrypt-data.md#what-s-next",
+        "tasks/administer-cluster/encrypt-data.md#what-s-next",
+        "tasks/administer-cluster/decrypt-data.md#decrypting-all-data",
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted",
+        "tasks/administer-cluster/encrypt-data.md#cleanup-all-secrets-encrypted"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q043",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable"
+      ],
+      "top5": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable",
+        "tasks/administer-cluster/reserve-compute-resources.md#example-scenario",
+        "tasks/administer-cluster/memory-manager.md#reserved-memory-flag",
+        "concepts/configuration/manage-resources-containers.md#my-pods-are-pending-with-event-message-failedscheduling",
+        "concepts/configuration/windows-resource-management.md#resource-reservation"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q044",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-container-resources.md#resizing-memory-backed-emptydir-volumes",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "tasks/configure-pod-container/resize-container-resources.md#before-you-begin",
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up",
+        "tasks/configure-pod-container/resize-container-resources.md#"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q045",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "tasks/tls/managing-tls-in-a-cluster.md#",
+        "tasks/tls/managing-tls-in-a-cluster.md#download-the-certificate-and-use-it",
+        "tasks/administer-cluster/certificates.md#distributing-self-signed-ca-certificate",
+        "tasks/tls/manual-rotation-of-ca-certificates.md#rotate-the-ca-certificates-manually"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q046",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation"
+      ],
+      "top5": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md#kubelet-client-cert",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q047",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin"
+      ],
+      "top5": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin",
+        "tasks/tools/install-kubectl-macos.md#before-you-begin",
+        "tasks/tools/install-kubectl-windows.md#before-you-begin",
+        "tasks/access-application-cluster/configure-access-multiple-clusters.md#before-you-begin",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#before-you-begin"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q048",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroup-drivers"
+      ],
+      "top5": [
+        "tasks/administer-cluster/reserve-compute-resources.md#configuring-a-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroupfs-cgroup-driver",
+        "tasks/administer-cluster/kubeadm/configure-cgroup-driver.md#update-the-cgroup-driver-on-all-nodes",
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "tasks/administer-cluster/kubeadm/configure-cgroup-driver.md#migrating-to-the-systemd-driver"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q049",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration"
+      ],
+      "top5": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration",
+        "concepts/cluster-administration/swap-memory-management.md#operating-system-support",
+        "concepts/cluster-administration/swap-memory-management.md#how-does-it-work",
+        "concepts/cluster-administration/swap-memory-management.md#evictions",
+        "tasks/administer-cluster/kubeadm/kubeadm-upgrade.md#additional-information"
+      ]
+    },
+    {
+      "mode": "vector",
+      "id": "q050",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/best-practices/cluster-large.md#"
+      ],
+      "top5": [
+        "setup/best-practices/cluster-large.md#",
+        "tasks/administer-cluster/node-overprovisioning.md#before-you-begin",
+        "concepts/cluster-administration/networking.md#",
+        "tasks/administer-cluster/topology-manager.md#policy-option-max-allowable-numa-nodes",
+        "setup/best-practices/cluster-large.md#addon-resources"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q001",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit",
+        "tasks/configure-pod-container/assign-memory-resource.md#if-you-do-not-specify-a-memory-limit",
+        "concepts/configuration/manage-resources-containers.md#my-container-is-terminated",
+        "concepts/configuration/manage-resources-containers.md#requests-and-limits",
+        "tasks/configure-pod-container/assign-memory-resource.md#motivation-for-memory-requests-and-limits"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q002",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes",
+        "concepts/workloads/pods/probes.md#when-should-you-use-a-startup-probe",
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-a-liveness-command",
+        "concepts/workloads/pods/probes.md#liveness-probe",
+        "concepts/workloads/pods/pod-lifecycle.md#liveness-probe"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q003",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret",
+        "tasks/configure-pod-container/pull-image-private-registry.md#using-images-from-multiple-registries",
+        "concepts/containers/images.md#imagepullbackoff",
+        "concepts/containers/images.md#using-a-private-registry",
+        "tasks/configure-pod-container/pull-image-private-registry.md#"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q004",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/configure-pod-container/security-context.md#set-the-security-context-for-a-pod"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/image-volumes.md#before-you-begin",
+        "tasks/configure-pod-container/image-volumes.md#further-reading",
+        "tasks/configure-pod-container/create-hostprocess-pod.md#containerd-v1-7-and-greater",
+        "tasks/inject-data-application/downward-api-volume-expose-pod-information.md#store-pod-fields",
+        "tasks/configure-pod-container/configure-volume-storage.md#configure-a-volume-for-a-pod"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q005",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files",
+        "tasks/configure-pod-container/static-pod.md#pods-created-via-http",
+        "concepts/workloads/pods/static-pods.md#mirror-pods",
+        "concepts/security/api-server-bypass-risks.md#static-pods",
+        "tasks/configure-pod-container/static-pod.md#behavior-of-static-pods"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q006",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed",
+        "tasks/administer-cluster/memory-manager.md#placing-a-pod-in-the-guaranteed-qos-class",
+        "tasks/configure-pod-container/quality-service-pod.md#",
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-burstable",
+        "concepts/workloads/pods/pod-qos.md#guaranteed"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q007",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#pod-level-resource-specification"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#what-s-next",
+        "tasks/administer-cluster/manage-resources/cpu-default-namespace.md#for-app-developers",
+        "tasks/configure-pod-container/quality-service-pod.md#for-app-developers",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#for-app-developers",
+        "tasks/administer-cluster/manage-resources/memory-default-namespace.md#for-app-developers"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q008",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "tasks/configure-pod-container/resize-pod-resources.md#"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-resize-inplace",
+        "tasks/configure-pod-container/resize-pod-resources.md#",
+        "tasks/configure-pod-container/resize-pod-resources.md#example-resizing-pod-level-resources",
+        "tasks/configure-pod-container/resize-pod-resources.md#for-application-developers"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q009",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-references",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-configmaps",
+        "tasks/configure-pod-container/configure-pod-configmap.md#populate-a-volume-with-data-stored-in-a-configmap"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q010",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "tasks/administer-cluster/kubelet-in-userns.md#"
+      ],
+      "top5": [
+        "concepts/cluster-administration/system-metrics.md#metric-lifecycle",
+        "tasks/administer-cluster/kubelet-in-userns.md#creating-a-user-namespace",
+        "concepts/overview/kubernetes-api.md#api-changes",
+        "tasks/administer-cluster/kubelet-in-userns.md#",
+        "concepts/scheduling-eviction/topology-spread-constraints.md#spread-constraint-definition"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q011",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking"
+      ],
+      "top5": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking",
+        "concepts/storage/persistent-volumes.md#storage-object-in-use-protection",
+        "concepts/storage/persistent-volumes.md#expanding-persistent-volumes-claims",
+        "concepts/storage/persistent-volumes.md#phase",
+        "concepts/workloads/controllers/statefulset.md#persistentvolumeclaim-retention"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q012",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#access-modes"
+      ],
+      "top5": [
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#why-should-i-use-readwriteoncepod",
+        "concepts/storage/persistent-volumes.md#access-modes",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#before-you-begin",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#migrating-existing-persistentvolumes",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q013",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "concepts/storage/projected-volumes.md#clustertrustbundle"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#obtain-your-cluster-access-information",
+        "concepts/storage/projected-volumes.md#clustertrustbundle",
+        "concepts/storage/projected-volumes.md#podcertificate",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#configure-the-cluster"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q014",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#changing-the-reclaim-policy-of-a-persistentvolume"
+      ],
+      "top5": [
+        "tasks/run-application/run-single-instance-stateful-application.md#deleting-a-deployment",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "concepts/storage/persistent-volumes.md#reclaiming",
+        "tasks/run-application/delete-stateful-set.md#persistent-volumes",
+        "concepts/storage/persistent-volumes.md#expanding-persistent-volumes-claims"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q015",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-classes.md#default-storageclass"
+      ],
+      "top5": [
+        "concepts/storage/storage-classes.md#default-storageclass",
+        "concepts/storage/persistent-volumes.md#class-1",
+        "concepts/storage/persistent-volumes.md#class",
+        "concepts/storage/storage-classes.md#storageclass-objects",
+        "tasks/administer-cluster/change-default-storage-class.md#changing-the-default-storageclass"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q016",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/storage/ephemeral-volumes.md#lifecycle-and-persistentvolumeclaim"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-dynamic-volumes.md#dynamically-add-volumes-and-containers",
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "concepts/storage/ephemeral-storage.md#",
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q017",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/configuration/configmap.md#motivation"
+      ],
+      "top5": [
+        "concepts/configuration/configmap.md#motivation",
+        "concepts/extend-kubernetes/api-extension/custom-resources.md#should-i-use-a-configmap-or-a-custom-resource",
+        "concepts/configuration/configmap.md#configmap-object",
+        "concepts/configuration/configmap.md#configmaps-and-pods",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q018",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/configuration/secret.md#"
+      ],
+      "top5": [
+        "tasks/administer-cluster/decrypt-data.md#determine-whether-encryption-at-rest-is-already-enabled",
+        "concepts/configuration/secret.md#",
+        "tasks/administer-cluster/kms-provider.md#ensuring-all-secrets-are-encrypted",
+        "concepts/security/secrets-good-practices.md#configure-encryption-at-rest",
+        "concepts/security/_index.md#secrets"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q019",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/images.md#image-pull-policy"
+      ],
+      "top5": [
+        "concepts/containers/images.md#image-pull-policy",
+        "concepts/containers/images.md#updating-images",
+        "concepts/containers/images.md#imagepullbackoff",
+        "concepts/containers/images.md#pre-pulled-images",
+        "concepts/security/security-checklist.md#admission-controllers"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q020",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution"
+      ],
+      "top5": [
+        "concepts/containers/container-lifecycle-hooks.md#container-hooks",
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution",
+        "concepts/workloads/pods/pod-termination.md#pod-termination-flow",
+        "tasks/configure-pod-container/attach-handler-lifecycle-event.md#discussion",
+        "concepts/containers/container-lifecycle-hooks.md#hook-delivery-guarantees"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q021",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/nodes.md#node-controller"
+      ],
+      "top5": [
+        "concepts/workloads/pods/disruptions.md#pod-disruption-conditions",
+        "tasks/run-application/run-replicated-stateful-application.md#drain-a-node",
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#detection-of-kubelet-restarts",
+        "concepts/services-networking/network-policies.md#pod-lifecycle"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q022",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/garbage-collection.md#background-deletion",
+        "concepts/architecture/garbage-collection.md#foreground-deletion"
+      ],
+      "top5": [
+        "concepts/workloads/controllers/replicaset.md#deployment-recommended",
+        "concepts/workloads/controllers/deployment.md#strategy",
+        "concepts/workloads/controllers/replicaset.md#deleting-just-a-replicaset",
+        "concepts/workloads/controllers/deployment.md#label-selector-updates",
+        "tasks/access-application-cluster/service-access-application-cluster.md#cleaning-up"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q023",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet"
+      ],
+      "top5": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet",
+        "concepts/security/api-server-bypass-risks.md#kubelet-api",
+        "tasks/administer-cluster/securing-a-cluster.md#controlling-access-to-the-kubelet",
+        "concepts/architecture/control-plane-node-communication.md#node-to-control-plane",
+        "setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md#cannot-use-the-metrics-server-securely-in-a-kubeadm-cluster"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q024",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/cluster-administration/logging.md#log-rotation"
+      ],
+      "top5": [
+        "concepts/cluster-administration/logging.md#log-rotation",
+        "concepts/cluster-administration/logging.md#basic-logging-in-kubernetes",
+        "concepts/cluster-administration/system-logs.md#log-location",
+        "tasks/debug/debug-application/debug-pods.md#debugging-pods",
+        "concepts/cluster-administration/logging.md#container-log-streams"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q025",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown"
+      ],
+      "top5": [
+        "concepts/cluster-administration/node-shutdown.md#graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-termination",
+        "concepts/workloads/pods/pod-termination.md#",
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown",
+        "concepts/workloads/pods/pod-lifecycle.md#kubelet-restarts"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q026",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/labels.md#list-and-watch-filtering",
+        "concepts/overview/working-with-objects/labels.md#equality-based-requirement",
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement",
+        "concepts/workloads/controllers/deployment.md#selector",
+        "concepts/workloads/controllers/replicaset.md#pod-selector"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q027",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/overview/working-with-objects/names.md#dns-subdomain-names"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/names.md#names",
+        "concepts/overview/working-with-objects/names.md#",
+        "concepts/overview/working-with-objects/names.md#rfc-1035-label-names",
+        "tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md#validation-rules",
+        "tasks/administer-cluster/quota-api-object.md#clean-up"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q028",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods"
+      ],
+      "top5": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#create-a-limitrange-and-a-pod",
+        "tasks/administer-cluster/manage-resources/cpu-default-namespace.md#motivation-for-default-cpu-limits-and-requests",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#attempt-to-create-a-pod-that-exceeds-the-maximum-cpu-constraint",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q029",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity"
+      ],
+      "top5": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity",
+        "tasks/administer-cluster/extended-resource-node.md#for-cluster-administrators",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#create-a-resourcequota",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#before-you-begin",
+        "concepts/policy/resource-quotas.md#how-kubernetes-resourcequotas-work"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q030",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/cri.md#list-streaming"
+      ],
+      "top5": [
+        "concepts/containers/cri.md#list-streaming",
+        "concepts/containers/cri.md#upgrading",
+        "tasks/debug/debug-cluster/crictl.md#before-you-begin",
+        "concepts/containers/cri.md#",
+        "tasks/debug/debug-cluster/topology.md#device-plugin-resource-api"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q031",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/pod-security-admission.md#pod-security-admission-labels-for-namespaces"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#",
+        "setup/best-practices/enforcing-pod-security-standards.md#configure-all-cluster-namespaces",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#applying-to-all-namespaces",
+        "tasks/configure-pod-container/migrate-from-psp.md#review-namespace-permissions",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#requiring-the-baseline-pod-security-standard-with-namespace-labels"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q032",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/security/rbac-good-practices.md#listing-secrets"
+      ],
+      "top5": [
+        "concepts/security/rbac-good-practices.md#listing-secrets",
+        "concepts/security/secrets-good-practices.md#protect-secret-data-after-reading",
+        "concepts/configuration/secret.md#using-secrets-as-files-from-a-pod",
+        "concepts/security/secrets-good-practices.md#least-privilege-secrets",
+        "concepts/security/security-checklist.md#logs-and-auditing"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q033",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/security/service-accounts.md#default-service-accounts"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-service-account.md#use-the-default-service-account-to-access-the-api-server",
+        "concepts/security/service-accounts.md#assign-to-pod",
+        "concepts/security/application-security-checklist.md#service-account",
+        "tasks/configure-pod-container/configure-service-account.md#",
+        "tasks/configure-pod-container/configure-service-account.md#use-multiple-service-accounts"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q034",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ],
+      "top5": [
+        "setup/production-environment/_index.md#production-control-plane",
+        "concepts/windows/_index.md#",
+        "concepts/architecture/_index.md#",
+        "concepts/cluster-administration/compatibility-version.md#",
+        "setup/_index.md#what-s-next"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q035",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host"
+      ],
+      "top5": [
+        "concepts/windows/user-guide.md#taints-and-tolerations",
+        "tasks/debug/debug-cluster/windows.md#troubleshooting-node",
+        "concepts/security/pod-security-standards.md#pod-os-field",
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host",
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q036",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot"
+      ],
+      "top5": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#snapshot-using-etcdctl-options",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#volume-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#backing-up-an-etcd-cluster",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#restoring-an-etcd-cluster"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q037",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal"
+      ],
+      "top5": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#manual-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/cluster-shutdown-and-restart.md#check-certificate-expiration"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q038",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support"
+      ],
+      "top5": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support",
+        "tasks/administer-cluster/cpu-management-policies.md#cpu-policy-static--options",
+        "concepts/resource-management/resource-managers.md#cpu-manager",
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#about-exclusive-cpus",
+        "tasks/administer-cluster/cpu-management-policies.md#configuration"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q039",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/projected-volumes.md#podcertificate"
+      ],
+      "top5": [
+        "concepts/storage/projected-volumes.md#podcertificate",
+        "concepts/storage/projected-volumes.md#clustertrustbundle",
+        "concepts/storage/volume-populators-and-data-sources.md#cross-namespace-data-sources",
+        "concepts/scheduling-eviction/dynamic-resource-allocation.md#device-binding-conditions",
+        "tasks/tls/certificate-rotation.md#before-you-begin"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q040",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver"
+      ],
+      "top5": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver",
+        "concepts/storage/storage-limits.md#csi-volume-attach-limits-and-cluster-autoscaler",
+        "concepts/storage/storage-capacity.md#rescheduling",
+        "concepts/storage/volumes.md#csi",
+        "concepts/storage/ephemeral-volumes.md#csi-ephemeral-volumes"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q041",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/safely-drain-node.md#use-kubectl-drain-to-remove-a-node-from-service"
+      ],
+      "top5": [
+        "concepts/workloads/pods/disruptions.md#pdb-example",
+        "tasks/administer-cluster/safely-drain-node.md#",
+        "tasks/administer-cluster/safely-drain-node.md#configure-poddisruptionbudget",
+        "concepts/security/linux-kernel-security-constraints.md#what-s-next",
+        "tasks/configure-pod-container/migrate-from-psp.md#eliminate-non-standard-options"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q042",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/storage-version.md#migrating-to-a-different-storage-version",
+        "tasks/administer-cluster/decrypt-data.md#what-s-next",
+        "tasks/administer-cluster/kms-provider.md#developing-a-kms-plugin-grpc-server",
+        "tasks/administer-cluster/encrypt-data.md#what-s-next",
+        "tasks/administer-cluster/decrypt-data.md#decrypting-all-data"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q043",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable"
+      ],
+      "top5": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable",
+        "tasks/administer-cluster/reserve-compute-resources.md#example-scenario",
+        "tasks/administer-cluster/memory-manager.md#reserved-memory-flag",
+        "concepts/configuration/manage-resources-containers.md#my-pods-are-pending-with-event-message-failedscheduling",
+        "concepts/configuration/windows-resource-management.md#resource-reservation"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q044",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-container-resources.md#resizing-memory-backed-emptydir-volumes",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "tasks/configure-pod-container/resize-container-resources.md#before-you-begin",
+        "tasks/configure-pod-container/resize-pod-resources.md#clean-up",
+        "tasks/configure-pod-container/resize-container-resources.md#"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q045",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "tasks/tls/managing-tls-in-a-cluster.md#",
+        "tasks/tls/managing-tls-in-a-cluster.md#download-the-certificate-and-use-it",
+        "tasks/administer-cluster/certificates.md#distributing-self-signed-ca-certificate",
+        "tasks/tls/manual-rotation-of-ca-certificates.md#rotate-the-ca-certificates-manually"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q046",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation"
+      ],
+      "top5": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md#kubelet-client-cert",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q047",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin"
+      ],
+      "top5": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin",
+        "tasks/tools/install-kubectl-macos.md#before-you-begin",
+        "tasks/tools/install-kubectl-windows.md#before-you-begin",
+        "tasks/access-application-cluster/configure-access-multiple-clusters.md#before-you-begin",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#before-you-begin"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q048",
+      "hit": true,
+      "rr": 0.25,
+      "expected": [
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroup-drivers"
+      ],
+      "top5": [
+        "tasks/administer-cluster/reserve-compute-resources.md#configuring-a-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroupfs-cgroup-driver",
+        "tasks/administer-cluster/kubeadm/configure-cgroup-driver.md#update-the-cgroup-driver-on-all-nodes",
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "tasks/administer-cluster/kubeadm/configure-cgroup-driver.md#migrating-to-the-systemd-driver"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q049",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration"
+      ],
+      "top5": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration",
+        "concepts/cluster-administration/swap-memory-management.md#operating-system-support",
+        "concepts/cluster-administration/swap-memory-management.md#how-does-it-work",
+        "concepts/cluster-administration/swap-memory-management.md#evictions",
+        "tasks/administer-cluster/kubeadm/kubeadm-upgrade.md#additional-information"
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "id": "q050",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/best-practices/cluster-large.md#"
+      ],
+      "top5": [
+        "setup/best-practices/cluster-large.md#",
+        "tasks/administer-cluster/node-overprovisioning.md#before-you-begin",
+        "concepts/cluster-administration/networking.md#",
+        "tasks/administer-cluster/topology-manager.md#policy-option-max-allowable-numa-nodes",
+        "setup/best-practices/cluster-large.md#addon-resources"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q001",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit"
+      ],
+      "top5": [
+        "concepts/configuration/manage-resources-containers.md#my-container-is-terminated",
+        "tasks/configure-pod-container/assign-memory-resource.md#exceed-a-container-s-memory-limit",
+        "concepts/configuration/manage-resources-containers.md#requests-and-limits",
+        "tasks/configure-pod-container/assign-memory-resource.md#if-you-do-not-specify-a-memory-limit",
+        "concepts/workloads/controllers/job.md#handling-pod-and-container-failures"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q002",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-a-liveness-command",
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-startup-probes",
+        "tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md#define-a-liveness-http-request",
+        "concepts/workloads/pods/probes.md#liveness-probe",
+        "concepts/workloads/pods/probes.md#startup-probe"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q003",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/pull-image-private-registry.md#create-a-pod-that-uses-your-secret",
+        "concepts/containers/images.md#imagepullbackoff",
+        "concepts/containers/images.md#ensureimagepullcredentialverification",
+        "tasks/configure-pod-container/pull-image-private-registry.md#using-images-from-multiple-registries",
+        "concepts/configuration/secret.md#using-imagepullsecrets"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q004",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/security-context.md#set-the-security-context-for-a-pod"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/security-context.md#set-the-security-context-for-a-pod",
+        "concepts/storage/volumes.md#user-ownership-uid",
+        "tasks/inject-data-application/downward-api-volume-expose-pod-information.md#store-pod-fields",
+        "tasks/configure-pod-container/configure-volume-storage.md#configure-a-volume-for-a-pod",
+        "tasks/inject-data-application/downward-api-volume-expose-pod-information.md#store-container-fields"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q005",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/configure-pod-container/static-pod.md#configuration-files"
+      ],
+      "top5": [
+        "tasks/administer-cluster/compress-data.md#use-the-compression-configuration-file",
+        "tasks/configure-pod-container/static-pod.md#configuration-files",
+        "tasks/configure-pod-container/static-pod.md#pods-created-via-http",
+        "tasks/debug/debug-application/debug-pods.md#debugging-pods",
+        "tasks/manage-kubernetes-objects/update-api-object-kubectl-patch.md#use-a-strategic-merge-patch-to-update-a-deployment"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q006",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed",
+        "tasks/administer-cluster/memory-manager.md#placing-a-pod-in-the-guaranteed-qos-class",
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-burstable",
+        "concepts/workloads/pods/pod-qos.md#guaranteed",
+        "tasks/configure-pod-container/quality-service-pod.md#create-a-pod-that-gets-assigned-a-qos-class-of-besteffort"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q007",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#pod-level-resource-specification"
+      ],
+      "top5": [
+        "concepts/configuration/manage-resources-containers.md#example-1",
+        "tasks/configure-pod-container/assign-pod-level-resources.md#create-a-pod-with-resource-requests-and-limits-at-both-pod-level-and-container-level",
+        "tasks/configure-pod-container/assign-pod-level-resources.md#create-a-pod-with-cpu-requests-and-limits-at-pod-level",
+        "tasks/configure-pod-container/assign-pod-level-resources.md#for-application-developers",
+        "tasks/configure-pod-container/resize-container-resources.md#for-application-developers"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q008",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/configure-pod-container/resize-pod-resources.md#"
+      ],
+      "top5": [
+        "concepts/workloads/pods/pod-lifecycle.md#pod-resize-inplace",
+        "tasks/configure-pod-container/resize-pod-resources.md#",
+        "tasks/configure-pod-container/resize-pod-resources.md#limitations",
+        "tasks/configure-pod-container/resize-pod-resources.md#example-resizing-pod-level-resources",
+        "tasks/configure-pod-container/resize-pod-resources.md#container-resize-policy-and-pod-level-resize"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q009",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-pod-configmap.md#mounted-configmaps-are-updated-automatically",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod",
+        "tasks/configure-pod-container/configure-pod-configmap.md#populate-a-volume-with-data-stored-in-a-configmap",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-configmaps",
+        "tasks/configure-pod-container/configure-pod-configmap.md#optional-references"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q010",
+      "hit": true,
+      "rr": 0.2,
+      "expected": [
+        "tasks/administer-cluster/kubelet-in-userns.md#"
+      ],
+      "top5": [
+        "tasks/administer-cluster/kubelet-in-userns.md#configuring-cri",
+        "tasks/administer-cluster/kubelet-in-userns.md#creating-a-user-namespace",
+        "tasks/administer-cluster/kubelet-in-userns.md#see-also",
+        "tasks/administer-cluster/kubelet-in-userns.md#configuring-kubelet",
+        "tasks/administer-cluster/kubelet-in-userns.md#"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q011",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking"
+      ],
+      "top5": [
+        "concepts/storage/persistent-volumes.md#unused-pvc-tracking",
+        "concepts/storage/storage-classes.md#default-storageclass",
+        "concepts/storage/persistent-volumes.md#class-1",
+        "concepts/storage/persistent-volumes.md#storage-object-in-use-protection",
+        "concepts/workloads/controllers/statefulset.md#persistentvolumeclaim-retention"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q012",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/persistent-volumes.md#access-modes"
+      ],
+      "top5": [
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#why-should-i-use-readwriteoncepod",
+        "concepts/storage/persistent-volumes.md#access-modes",
+        "concepts/storage/persistent-volumes.md#using",
+        "tasks/administer-cluster/change-pv-access-mode-readwriteoncepod.md#migrating-existing-persistentvolumes",
+        "concepts/storage/volumes.md#read-only-mounts"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q013",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/storage/projected-volumes.md#clustertrustbundle"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "concepts/storage/projected-volumes.md#clustertrustbundle",
+        "tasks/tls/manual-rotation-of-ca-certificates.md#rotate-the-ca-certificates-manually",
+        "tasks/access-application-cluster/configure-access-single-cluster.md#obtain-your-cluster-access-information",
+        "setup/best-practices/certificates.md#all-certificates"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q014",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#changing-the-reclaim-policy-of-a-persistentvolume"
+      ],
+      "top5": [
+        "concepts/storage/persistent-volumes.md#reclaiming",
+        "tasks/administer-cluster/change-pv-reclaim-policy.md#why-change-reclaim-policy-of-a-persistentvolume",
+        "tasks/run-application/delete-stateful-set.md#persistent-volumes",
+        "tasks/run-application/run-single-instance-stateful-application.md#deleting-a-deployment",
+        "concepts/storage/persistent-volumes.md#persistentvolume-deletion-protection-finalizer"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q015",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-classes.md#default-storageclass"
+      ],
+      "top5": [
+        "concepts/storage/storage-classes.md#default-storageclass",
+        "concepts/storage/persistent-volumes.md#class-1",
+        "tasks/administer-cluster/change-default-storage-class.md#changing-the-default-storageclass",
+        "concepts/storage/dynamic-provisioning.md#defaulting-behavior",
+        "tasks/administer-cluster/change-default-storage-class.md#why-change-the-default-storage-class"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q016",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/storage/ephemeral-volumes.md#lifecycle-and-persistentvolumeclaim"
+      ],
+      "top5": [
+        "concepts/storage/ephemeral-volumes.md#generic-ephemeral-volumes",
+        "concepts/storage/ephemeral-storage.md#",
+        "concepts/storage/volumes.md#resources",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "tasks/configure-pod-container/configure-volume-storage.md#what-s-next"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q017",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/configuration/configmap.md#motivation"
+      ],
+      "top5": [
+        "concepts/configuration/configmap.md#motivation",
+        "concepts/configuration/configmap.md#configmaps-and-pods",
+        "concepts/extend-kubernetes/api-extension/custom-resources.md#should-i-use-a-configmap-or-a-custom-resource",
+        "concepts/configuration/configmap.md#using-configmaps-as-files-from-a-pod",
+        "tasks/configure-pod-container/configure-pod-configmap.md#add-configmap-data-to-a-volume"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q018",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/configuration/secret.md#"
+      ],
+      "top5": [
+        "concepts/security/secrets-good-practices.md#configure-encryption-at-rest",
+        "concepts/security/secrets-good-practices.md#avoid-sharing-secret-manifests",
+        "tasks/administer-cluster/encrypt-data.md#determining-whether-encryption-at-rest-is-already-enabled",
+        "tasks/administer-cluster/decrypt-data.md#determine-whether-encryption-at-rest-is-already-enabled",
+        "tasks/administer-cluster/encrypt-data.md#verifying-that-data-is-encrypted"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q019",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/images.md#image-pull-policy"
+      ],
+      "top5": [
+        "concepts/containers/images.md#image-pull-policy",
+        "concepts/containers/images.md#pre-pulled-images",
+        "concepts/containers/images.md#maximum-parallel-image-pulls",
+        "concepts/containers/images.md#serial-and-parallel-image-pulls",
+        "concepts/containers/images.md#ensureimagepullcredentialverification"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q020",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution"
+      ],
+      "top5": [
+        "concepts/containers/container-lifecycle-hooks.md#hook-handler-execution",
+        "concepts/workloads/pods/pod-termination.md#pod-termination-flow",
+        "concepts/workloads/pods/pod-termination.md#termination-with-sidecars",
+        "concepts/containers/container-lifecycle-hooks.md#container-hooks",
+        "concepts/workloads/pods/pod-termination.md#"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q021",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/nodes.md#node-controller"
+      ],
+      "top5": [
+        "concepts/workloads/pods/pod-lifecycle.md#detection-of-kubelet-restarts",
+        "tasks/run-application/run-replicated-stateful-application.md#drain-a-node",
+        "concepts/scheduling-eviction/taint-and-toleration.md#taint-based-evictions",
+        "tasks/debug/debug-cluster/_index.md#example-debugging-a-down-unreachable-node",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-lifetime"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q022",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/architecture/garbage-collection.md#background-deletion",
+        "concepts/architecture/garbage-collection.md#foreground-deletion"
+      ],
+      "top5": [
+        "concepts/workloads/controllers/replicaset.md#deleting-just-a-replicaset",
+        "concepts/workloads/controllers/replicaset.md#deleting-a-replicaset-and-its-pods",
+        "concepts/workloads/controllers/deployment.md#label-selector-updates",
+        "concepts/workloads/controllers/deployment.md#clean-up-policy",
+        "tasks/access-application-cluster/connecting-frontend-backend.md#cleaning-up"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q023",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet"
+      ],
+      "top5": [
+        "concepts/architecture/control-plane-node-communication.md#api-server-to-kubelet",
+        "concepts/architecture/control-plane-node-communication.md#node-to-control-plane",
+        "setup/best-practices/certificates.md#kubelet-s-server-and-client-certificates",
+        "concepts/security/api-server-bypass-risks.md#kubelet-api",
+        "tasks/run-application/access-api-from-pod.md#without-using-a-proxy"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q024",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/cluster-administration/logging.md#log-rotation"
+      ],
+      "top5": [
+        "concepts/cluster-administration/logging.md#log-rotation",
+        "concepts/cluster-administration/logging.md#basic-logging-in-kubernetes",
+        "concepts/cluster-administration/logging.md#container-log-streams",
+        "tasks/debug/debug-application/determine-reason-pod-failure.md#customizing-the-termination-message",
+        "concepts/cluster-administration/logging.md#how-nodes-handle-container-logs"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q025",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/cluster-administration/node-shutdown.md#configuring-graceful-node-shutdown"
+      ],
+      "top5": [
+        "concepts/workloads/pods/pod-termination.md#",
+        "concepts/workloads/pods/pod-lifecycle.md#pod-termination",
+        "concepts/workloads/pods/pod-lifecycle.md#kubelet-restarts",
+        "tasks/run-application/force-delete-stateful-set-pod.md#delete-pods",
+        "concepts/cluster-administration/node-shutdown.md#graceful-node-shutdown"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q026",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement"
+      ],
+      "top5": [
+        "concepts/overview/working-with-objects/labels.md#set-based-requirement",
+        "concepts/overview/working-with-objects/labels.md#equality-based-requirement",
+        "concepts/overview/working-with-objects/labels.md#list-and-watch-filtering",
+        "concepts/workloads/controllers/replicaset.md#pod-selector",
+        "concepts/overview/working-with-objects/labels.md#set-references-in-api-objects"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q027",
+      "hit": false,
+      "rr": 0.0,
+      "expected": [
+        "concepts/overview/working-with-objects/names.md#dns-subdomain-names"
+      ],
+      "top5": [
+        "tasks/manage-kubernetes-objects/declarative-config.md#alternative-kubectl-apply-f-directory-prune",
+        "concepts/overview/working-with-objects/names.md#rfc-1035-label-names",
+        "concepts/overview/working-with-objects/names.md#names",
+        "concepts/overview/working-with-objects/names.md#",
+        "tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md#validation"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q028",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods"
+      ],
+      "top5": [
+        "concepts/policy/limit-range.md#limitrange-and-admission-checks-for-pods",
+        "concepts/policy/limit-range.md#example-resource-constraints",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#create-a-limitrange-and-a-pod",
+        "tasks/administer-cluster/manage-resources/cpu-default-namespace.md#motivation-for-default-cpu-limits-and-requests",
+        "tasks/administer-cluster/manage-resources/cpu-constraint-namespace.md#attempt-to-create-a-pod-that-does-not-meet-the-minimum-cpu-request"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q029",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity"
+      ],
+      "top5": [
+        "concepts/policy/resource-quotas.md#quota-and-cluster-capacity",
+        "concepts/policy/resource-quotas.md#",
+        "concepts/policy/resource-quotas.md#how-kubernetes-resourcequotas-work",
+        "tasks/administer-cluster/manage-resources/quota-memory-cpu-namespace.md#before-you-begin",
+        "tasks/administer-cluster/manage-resources/memory-default-namespace.md#before-you-begin"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q030",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/containers/cri.md#list-streaming"
+      ],
+      "top5": [
+        "concepts/containers/cri.md#list-streaming",
+        "concepts/containers/cri.md#upgrading",
+        "concepts/containers/cri.md#api",
+        "concepts/storage/storage-limits.md#mutable-csi-node-allocatable-count",
+        "concepts/configuration/manage-resources-containers.md#how-pods-with-resource-limits-are-run"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q031",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/security/pod-security-admission.md#pod-security-admission-labels-for-namespaces"
+      ],
+      "top5": [
+        "concepts/security/pod-security-admission.md#pod-security-admission-labels-for-namespaces",
+        "concepts/workloads/pods/user-namespaces.md#integration-with-pod-security-admission-checks",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#requiring-the-baseline-pod-security-standard-with-namespace-labels",
+        "tasks/configure-pod-container/enforce-standards-namespace-labels.md#add-labels-to-existing-namespaces-with-kubectl-label",
+        "tasks/configure-pod-container/migrate-from-psp.md#identify-appropriate-level"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q032",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/security/rbac-good-practices.md#listing-secrets"
+      ],
+      "top5": [
+        "concepts/security/rbac-good-practices.md#listing-secrets",
+        "concepts/configuration/secret.md#information-security-for-secrets",
+        "concepts/security/secrets-good-practices.md#least-privilege-secrets",
+        "concepts/security/secrets-good-practices.md#configure-encryption-at-rest",
+        "concepts/security/secrets-good-practices.md#protect-secret-data-after-reading"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q033",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/security/service-accounts.md#default-service-accounts"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/configure-service-account.md#use-the-default-service-account-to-access-the-api-server",
+        "concepts/security/service-accounts.md#default-service-accounts",
+        "tasks/configure-pod-container/configure-service-account.md#use-multiple-service-accounts",
+        "concepts/security/service-accounts.md#assign-to-pod",
+        "tasks/configure-pod-container/configure-service-account.md#opt-out-of-api-credential-automounting"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q034",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes"
+      ],
+      "top5": [
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes",
+        "concepts/windows/_index.md#",
+        "setup/_index.md#what-s-next",
+        "setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md#initializing-your-control-plane-node",
+        "concepts/services-networking/windows-networking.md#"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q035",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host"
+      ],
+      "top5": [
+        "concepts/security/pod-security-standards.md#pod-os-field",
+        "concepts/windows/user-guide.md#taints-and-tolerations",
+        "concepts/windows/user-guide.md#ensuring-os-specific-workloads-land-on-the-appropriate-container-host",
+        "concepts/windows/intro.md#windows-nodes-in-kubernetes",
+        "concepts/scheduling-eviction/topology-spread-constraints.md#motivation"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q036",
+      "hit": true,
+      "rr": 0.3333333333333333,
+      "expected": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot"
+      ],
+      "top5": [
+        "tasks/administer-cluster/configure-upgrade-etcd.md#snapshot-using-etcdctl-options",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#volume-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#built-in-snapshot",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#backing-up-an-etcd-cluster",
+        "tasks/administer-cluster/configure-upgrade-etcd.md#restoring-an-etcd-cluster"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q037",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#check-certificate-expiration",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal"
+      ],
+      "top5": [
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#automatic-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#manual-certificate-renewal",
+        "tasks/administer-cluster/kubeadm/kubeadm-upgrade.md#how-it-works",
+        "tasks/administer-cluster/kubeadm/kubeadm-upgrade.md#call-kubeadm-upgrade",
+        "setup/production-environment/tools/kubeadm/high-availability.md#steps-for-the-first-control-plane-node"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q038",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support"
+      ],
+      "top5": [
+        "tasks/administer-cluster/cpu-management-policies.md#windows-support",
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#before-you-begin",
+        "tasks/configure-pod-container/resize-pod-resources.md#limitations",
+        "tasks/configure-pod-container/resize-exclusive-cpus.md#troubleshooting",
+        "concepts/resource-management/resource-managers.md#cpu-manager"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q039",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/projected-volumes.md#podcertificate"
+      ],
+      "top5": [
+        "concepts/storage/projected-volumes.md#podcertificate",
+        "concepts/storage/projected-volumes.md#linux",
+        "concepts/storage/projected-volumes.md#clustertrustbundle",
+        "tasks/configure-pod-container/configure-service-account.md#launch-a-pod-using-service-account-token-projection",
+        "tasks/configure-pod-container/configure-projected-volume-storage.md#configure-a-projected-volume-for-a-pod"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q040",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver"
+      ],
+      "top5": [
+        "concepts/storage/storage-limits.md#preventing-pod-placement-without-csi-driver",
+        "concepts/storage/storage-limits.md#mutable-csi-node-allocatable-count",
+        "concepts/storage/storage-capacity.md#rescheduling",
+        "concepts/storage/storage-capacity.md#scheduling",
+        "concepts/storage/volumes.md#csi"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q041",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/safely-drain-node.md#use-kubectl-drain-to-remove-a-node-from-service"
+      ],
+      "top5": [
+        "tasks/administer-cluster/safely-drain-node.md#use-kubectl-drain-to-remove-a-node-from-service",
+        "tasks/administer-cluster/safely-drain-node.md#configure-poddisruptionbudget",
+        "concepts/scheduling-eviction/topology-spread-constraints.md#known-limitations",
+        "concepts/workloads/pods/disruptions.md#pdb-example",
+        "tasks/configure-pod-container/migrate-from-psp.md#eliminate-mutating-fields"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q042",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted"
+      ],
+      "top5": [
+        "tasks/administer-cluster/encrypt-data.md#ensure-all-secrets-are-encrypted",
+        "tasks/administer-cluster/encrypt-data.md#decrypting-all-data",
+        "tasks/administer-cluster/encrypt-data.md#cleanup-all-secrets-encrypted",
+        "tasks/administer-cluster/decrypt-data.md#",
+        "tasks/administer-cluster/encrypt-data.md#"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q043",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable"
+      ],
+      "top5": [
+        "tasks/administer-cluster/reserve-compute-resources.md#node-allocatable",
+        "tasks/configure-pod-container/resize-container-resources.md#troubleshooting-pending-resize-request",
+        "tasks/administer-cluster/memory-manager.md#reserved-memory-flag",
+        "tasks/administer-cluster/reserve-compute-resources.md#example-scenario",
+        "concepts/configuration/windows-resource-management.md#resource-reservation"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q044",
+      "hit": true,
+      "rr": 0.5,
+      "expected": [
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir"
+      ],
+      "top5": [
+        "tasks/configure-pod-container/resize-container-resources.md#resizing-memory-backed-emptydir-volumes",
+        "concepts/configuration/manage-resources-containers.md#memory-backed-emptydir",
+        "tasks/configure-pod-container/resize-container-resources.md#limitations",
+        "concepts/cluster-administration/swap-memory-management.md#resize-swap-limits",
+        "tasks/configure-pod-container/resize-container-resources.md#before-you-begin"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q045",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster"
+      ],
+      "top5": [
+        "tasks/tls/managing-tls-in-a-cluster.md#trusting-tls-in-a-cluster",
+        "tasks/tls/managing-tls-in-a-cluster.md#",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#set-up-a-signer",
+        "tasks/tls/managing-tls-in-a-cluster.md#download-the-certificate-and-use-it",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#custom-certificates"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q046",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation"
+      ],
+      "top5": [
+        "tasks/tls/certificate-rotation.md#overview",
+        "tasks/tls/certificate-rotation.md#enabling-client-certificate-rotation",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#",
+        "tasks/administer-cluster/kubeadm/kubeadm-certs.md#manual-certificate-renewal",
+        "tasks/tls/certificate-rotation.md#understanding-the-certificate-rotation-configuration"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q047",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin"
+      ],
+      "top5": [
+        "tasks/tools/install-kubectl-linux.md#before-you-begin",
+        "tasks/tools/install-kubectl-windows.md#before-you-begin",
+        "tasks/tools/install-kubectl-macos.md#before-you-begin",
+        "tasks/administer-cluster/cluster-upgrade.md#before-you-begin",
+        "concepts/overview/kubectl.md#version-compatibility"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q048",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroup-drivers"
+      ],
+      "top5": [
+        "setup/production-environment/container-runtimes.md#systemd-cgroup-driver",
+        "setup/production-environment/container-runtimes.md#cgroupfs-cgroup-driver",
+        "tasks/administer-cluster/reserve-compute-resources.md#system-reserved",
+        "tasks/administer-cluster/reserve-compute-resources.md#configuring-a-cgroup-driver",
+        "tasks/administer-cluster/kubeadm/configure-cgroup-driver.md#migrating-to-the-systemd-driver"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q049",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration"
+      ],
+      "top5": [
+        "setup/production-environment/tools/kubeadm/install-kubeadm.md#swap-configuration",
+        "concepts/cluster-administration/swap-memory-management.md#operating-system-support",
+        "concepts/cluster-administration/swap-memory-management.md#how-does-it-work",
+        "concepts/cluster-administration/swap-memory-management.md#evictions",
+        "concepts/cluster-administration/swap-memory-management.md#swap-behaviors"
+      ]
+    },
+    {
+      "mode": "hybrid_rerank",
+      "id": "q050",
+      "hit": true,
+      "rr": 1.0,
+      "expected": [
+        "setup/best-practices/cluster-large.md#"
+      ],
+      "top5": [
+        "setup/best-practices/cluster-large.md#",
+        "concepts/architecture/_index.md#",
+        "concepts/architecture/nodes.md#",
+        "setup/best-practices/cluster-large.md#addon-resources",
+        "concepts/architecture/_index.md#node-components"
+      ]
+    }
+  ],
+  "kind": "retrieval",
+  "measured_at": "2026-12-26T16:45:51Z",
+  "git_sha": "8771077a2aee2b7c18dd4e99ef21771136215928",
+  "llm": "none",
+  "corpus": {
+    "v1.38": "0efa660f0f281d34ef268eb54c2d8bd5d333a4dd",
+    "v1.37": "d443828423edf828d2ce50f05c2d394357c99bf9",
+    "v1.36": "48085192be509fff40d1372c2e228e221af55448"
+  },
+  "n_questions": 50,
+  "ids": "q001-q050",
+  "question_check": "self-checked",
+  "embed_model": "BAAI/bge-small-en-v1.5",
+  "rerank_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+  "machine": "x86_64, 4 CPUs, cloud dev container (not the 512 MB target)",
+  "notes": "hit@5 = share of questions with an expected (page, anchor) in the top 5"
+}

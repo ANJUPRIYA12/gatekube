@@ -1,0 +1,9 @@
+# A DELIBERATELY BAD release for the canary demo (phase 5/6). Built FROM the good image and
+# identical except for a fault-injection wrapper: ~30 % of /search and /ask requests return
+# HTTP 500 and the rest get +1.5 s latency. The Argo Rollouts analysis must catch it at 20 %
+# traffic and roll back automatically. Never deployed anywhere except the demo session.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY --chown=app fault_app.py /app/fault_app.py
+ENV FAULT_ERROR_RATE=0.3 FAULT_EXTRA_LATENCY_S=1.5 PYTHONPATH=/app
+CMD ["uvicorn", "fault_app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

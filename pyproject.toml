@@ -1,0 +1,73 @@
+[project]
+name = "gatekube"
+version = "0.1.0"
+description = "Version-aware RAG over the Kubernetes docs with citations, refusals and a release quality gate"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.168",
+  "uvicorn>=0.30",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "psycopg[binary]>=3.3",
+  "pgvector>=0.5",
+  "markdown-it-py>=4.0",
+  "pyyaml>=6.0",
+  "typer>=0.12",
+  "httpx>=0.27",
+  "langgraph>=1.3.6",
+  "confluent-kafka>=2.16",
+  "prometheus-client>=0.27",
+  "opentelemetry-sdk>=1.46",
+  "opentelemetry-exporter-otlp-proto-http>=1.46",
+  "opentelemetry-instrumentation-fastapi>=0.67b2",
+  "opentelemetry-instrumentation-psycopg>=0.67b2",
+  "numpy>=2.5",
+]
+
+[project.optional-dependencies]
+models = ["fastembed>=0.10"]
+tracing = [
+    "langfuse>=5.3",
+]
+
+[project.scripts]
+gatekube = "gatekube.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=9.0", "ruff>=0.17"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gatekube"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"src/gatekube/db/schema.sql" = "gatekube/db/schema.sql"
+"src/gatekube/db/llm.sql" = "gatekube/db/llm.sql"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs Postgres (DATABASE_URL)",
+  "models: needs the real CPU models downloaded",
+  "kafka: needs a Kafka broker (docker compose up -d kafka); skipped if unreachable",
+]
+addopts = "-m 'not integration and not models'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["*.md", "data", ".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101", "S608"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Option", "typer.Argument"]

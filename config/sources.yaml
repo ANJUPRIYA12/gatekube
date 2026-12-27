@@ -1,0 +1,13 @@
+# Pinned kubernetes/website commits. Bumping a pin is a reviewed change.
+# Verified 2026-12-26: each branch's hugo.toml declares the matching `version`.
+repo: https://github.com/kubernetes/website.git
+sources:
+  - version: v1.38
+    branch: main
+    commit: 0efa660f0f281d34ef268eb54c2d8bd5d333a4dd
+  - version: v1.37
+    branch: release-1.37
+    commit: d443828423edf828d2ce50f05c2d394357c99bf9
+  - version: v1.36
+    branch: release-1.36
+    commit: 48085192be509fff40d1372c2e228e221af55448

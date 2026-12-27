@@ -1,0 +1,1244 @@
+# Phase 1 retrieval questions q001-q050 (all split: dev, all answerable).
+# Schema: docs/contracts.md section 1. Verified with eval/tools/check_questions.py.
+# Self-checked by an agent against the pinned docs; still needs human review.
+
+# ---- batch 1: q001-q010 ----
+- id: q001
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "My container keeps showing OOMKilled and restarting. What happens when a container uses more memory than its limit?"
+  expected:
+    - {page_path: tasks/configure-pod-container/assign-memory-resource.md, anchor: exceed-a-container-s-memory-limit}
+  answer_facts:
+    - "A container can exceed its memory request but is not allowed to use more than its memory limit."
+    - "If it keeps consuming memory beyond its limit, the container is terminated (reason OOMKilled)."
+    - "If the terminated container can be restarted, the kubelet restarts it."
+  wrong_version_facts: []
+  evidence: |
+    A Container can exceed its memory request if the Node has memory available. But a Container
+    is not allowed to use more than its memory limit. If a Container allocates more memory than
+    its limit, the Container becomes a candidate for termination. If the Container continues to
+    consume memory beyond its limit, the Container is terminated. If a terminated Container can be
+    restarted, the kubelet restarts it, as with any other type of runtime failure.
+
+    memory-demo-2   0/1       OOMKilled   1          24s
+  check: self-checked
+
+- id: q002
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My Java app takes several minutes to boot and the liveness probe kills it before it's up. How do I give it more time to start without weakening the liveness probe?"
+  expected:
+    - {page_path: tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md, anchor: define-startup-probes}
+  answer_facts:
+    - "Add a startupProbe with the same check, with failureThreshold * periodSeconds long enough to cover the worst-case startup time."
+    - "Once the startup probe has succeeded once, the liveness probe takes over."
+    - "If the startup probe never succeeds, the container is killed and subject to the pod's restartPolicy."
+  wrong_version_facts: []
+  evidence: |
+    The solution is to set up a startup probe with the
+    same command, HTTP or TCP check, with a `failureThreshold * periodSeconds` long
+    enough to cover the worst case startup time.
+
+    Thanks to the startup probe, the application will have a maximum of 5 minutes
+    (30 * 10 = 300s) to finish its startup.
+    Once the startup probe has succeeded once, the liveness probe takes over to
+    provide a fast response to container deadlocks.
+    If the startup probe never succeeds, the container is killed after 300s and
+    subject to the pod's `restartPolicy`.
+  check: self-checked
+
+- id: q003
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "My pod is stuck in ImagePullBackOff pulling from our private registry and the events say FailedToRetrieveImagePullSecret. How do I give the pod registry credentials and what does that event mean?"
+  expected:
+    - {page_path: tasks/configure-pod-container/pull-image-private-registry.md, anchor: create-a-pod-that-uses-your-secret}
+  answer_facts:
+    - "The pod's imagePullSecrets field names the Secret (e.g. regcred) that holds the registry credentials."
+    - "The Secret must exist in the same namespace as the Pod."
+    - "FailedToRetrieveImagePullSecret means Kubernetes can't find a Secret with that name; check it exists and is spelled correctly."
+  wrong_version_facts: []
+  evidence: |
+    The `imagePullSecrets` field in the configuration file specifies that
+    Kubernetes should get the credentials from a Secret named `regcred`.
+
+    Note: To use image pull secrets for a Pod (or a Deployment, or other object that
+    has a pod template that you are using), you need to make sure that the appropriate
+    Secret does exist in the right namespace. The namespace to use is the same
+    namespace where you defined the Pod.
+
+    If you then see an event with the reason set to `FailedToRetrieveImagePullSecret`,
+    Kubernetes can't find a Secret with name (`regcred`, in this example).
+
+    Make sure that the Secret you have specified exists, and that its name is spelled properly.
+  check: self-checked
+
+- id: q004
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How do I make every container in a pod run as UID 1000 and have files on a mounted volume owned by group 2000?"
+  expected:
+    - {page_path: tasks/configure-pod-container/security-context.md, anchor: set-the-security-context-for-a-pod}
+  answer_facts:
+    - "Set securityContext in the Pod spec; settings there apply to all containers in the Pod."
+    - "runAsUser: 1000 makes all processes in the Pod's containers run with user ID 1000."
+    - "fsGroup: 2000 makes the volume and files created in it owned by group ID 2000."
+  wrong_version_facts: []
+  evidence: |
+    To specify security settings for a Pod, include the `securityContext` field
+    in the Pod specification. The `securityContext` field is a
+    PodSecurityContext object.
+    The security settings that you specify for a Pod apply to all Containers in the Pod.
+
+    In the configuration file, the `runAsUser` field specifies that for any Containers in
+    the Pod, all processes run with user ID 1000.
+
+    Since `fsGroup` field is specified, all processes of the container are also part of the supplementary group ID 2000.
+    The owner for volume `/data/demo` and any files created in that volume will be Group ID 2000.
+  check: self-checked
+
+- id: q005
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I copied kube-apiserver.yaml to kube-apiserver.yaml.backup in the static pod directory and now weird things happen. How does the kubelet pick static pod manifests from that directory?"
+  expected:
+    - {page_path: tasks/configure-pod-container/static-pod.md, anchor: configuration-files}
+  answer_facts:
+    - "The kubelet scans the directory set by staticPodPath in the kubelet configuration file."
+    - "It processes all files not starting with a dot; there is no filtering by file extension, so the .backup file is read too."
+    - "Store backups outside the static Pod directory (for example /etc/kubernetes/backup/)."
+  wrong_version_facts: []
+  evidence: |
+    Use the `staticPodPath: <the directory>` field in the
+    kubelet configuration file,
+    which periodically scans the directory and creates/deletes static Pods as YAML/JSON files appear/disappear there.
+
+    Caution: The kubelet processes **all files not starting with a dot** in the static Pod directory
+    — there is no filtering by file extension. For example, if you create a backup of a
+    manifest by running `cp kube-apiserver.yaml kube-apiserver.yaml.backup`, the kubelet
+    will read **both** files and attempt to create a static Pod from each. When two files
+    define a Pod with the same name, the resulting behavior is undefined and can cause the
+    backup's outdated spec to silently take effect instead of the current manifest. If you
+    do create a backup, store it **outside** the static Pod directory (for example, in
+    `/etc/kubernetes/backup/`).
+  check: self-checked
+
+- id: q006
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "What do I need to set on my containers so the pod gets the Guaranteed QoS class?"
+  expected:
+    - {page_path: tasks/configure-pod-container/quality-service-pod.md, anchor: create-a-pod-that-gets-assigned-a-qos-class-of-guaranteed}
+  answer_facts:
+    - "Every container must have a memory limit and request, and the memory limit must equal the memory request."
+    - "Every container must have a CPU limit and request, and the CPU limit must equal the CPU request."
+    - "These rules apply to init containers and app containers equally."
+  wrong_version_facts: []
+  evidence: |
+    * Every Container in the Pod must have a memory limit and a memory request.
+    * For every Container in the Pod, the memory limit must equal the memory request.
+    * Every Container in the Pod must have a CPU limit and a CPU request.
+    * For every Container in the Pod, the CPU limit must equal the CPU request.
+
+    These restrictions apply to init containers and app containers equally.
+  check: self-checked
+
+- id: q007
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can I set a single CPU and memory budget for the whole pod instead of per container, and is that feature still beta?"
+  expected:
+    - {page_path: concepts/configuration/manage-resources-containers.md, anchor: pod-level-resource-specification}
+  answer_facts:
+    - "Pod-level resources are stable in v1.38 (feature gate PodLevelResources, enabled by default)."
+    - "Requests and limits can be set at the Pod level in spec.resources for cpu, memory and hugepages-<size>."
+  wrong_version_facts:
+    - "Pod-level resources are a beta feature (Kubernetes v1.34 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [stable] (feature gate PodLevelResources, enabled by default)
+
+    You can specify resource requests and limits at the Pod level for `cpu`,
+    `memory`, and `hugepages-<size>`.
+
+    Pod-level resources can be configured using the following fields in `spec.resources`:
+  check: self-checked
+
+- id: q008
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "Can I resize a running pod's pod-level CPU and memory (spec.resources) in place, and what's the maturity of that feature?"
+  expected:
+    - {page_path: tasks/configure-pod-container/resize-pod-resources.md, anchor: ""}
+  answer_facts:
+    - "In-place resize of Pod-level resources is beta in v1.37 (feature gate InPlacePodLevelResourcesVerticalScaling, enabled by default)."
+    - "It lets you change the aggregate CPU and memory allocations in spec.resources for a running Pod without recreating it."
+  wrong_version_facts:
+    - "In-place Pod-level resources resize is stable (Kubernetes v1.38 [stable])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.36 [beta] (feature gate InPlacePodLevelResourcesVerticalScaling, enabled by default)
+
+    This page explains how to change the CPU and memory resources set at the Pod level without recreating the Pod.
+
+    The In-place Pod-level resources resize feature
+    lets you change these aggregate CPU and memory allocations for a running Pod directly.
+  check: self-checked
+
+- id: q009
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "I updated a ConfigMap that's mounted as a volume but the pod still sees the old values. How long does the update take to show up, and why does my subPath mount never update?"
+  expected:
+    - {page_path: tasks/configure-pod-container/configure-pod-configmap.md, anchor: mounted-configmaps-are-updated-automatically}
+  answer_facts:
+    - "Mounted ConfigMap content is eventually updated; the delay can be up to the kubelet sync period (1 minute by default) plus the kubelet's ConfigMap cache TTL (1 minute by default)."
+    - "You can trigger an immediate refresh by updating one of the pod's annotations."
+    - "A container using a ConfigMap as a subPath volume will not receive ConfigMap updates."
+  wrong_version_facts: []
+  evidence: |
+    When a mounted ConfigMap is updated, the projected content is eventually updated too.
+
+    As a
+    result, the total delay from the moment when the ConfigMap is updated to the moment
+    when new keys are projected to the pod can be as long as kubelet sync period (1
+    minute by default) + TTL of ConfigMaps cache (1 minute by default) in kubelet. You
+    can trigger an immediate refresh by updating one of the pod's annotations.
+
+    Note: A container using a ConfigMap as a subPath
+    volume will not receive ConfigMap updates.
+  check: self-checked
+
+- id: q010
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "Is running the kubelet and container runtime rootless (as a non-root user in a user namespace) alpha or beta?"
+  expected:
+    - {page_path: tasks/administer-cluster/kubelet-in-userns.md, anchor: ""}
+  answer_facts:
+    - "Running node components as a non-root user (rootless mode) is alpha (Kubernetes v1.22 [alpha])."
+    - "It runs kubelet, CRI, OCI and CNI without root privileges by using a user namespace."
+  wrong_version_facts:
+    - "Rootless mode is beta (Kubernetes v1.37 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.22 [alpha]
+
+    This document describes how to run Kubernetes Node components such as kubelet, CRI, OCI, and CNI
+    without root privileges, by using a user namespace.
+
+    This technique is also known as _rootless mode_.
+  check: self-checked
+
+# ---- batch 2: q011-q020 ----
+- id: q011
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "I want to find PVCs nobody has used for 30 days. Does Kubernetes mark unused PVCs with a condition, and is that on by default?"
+  expected:
+    - {page_path: concepts/storage/persistent-volumes.md, anchor: unused-pvc-tracking}
+  answer_facts:
+    - "Unused PVC tracking is alpha in v1.36 (feature gate PersistentVolumeClaimUnusedSinceTime, disabled by default)."
+    - "When enabled, the PVC protection controller adds an Unused condition; status True (reason NoPodsUsingPVC) means no non-terminal Pod references the PVC."
+    - "The condition's lastTransitionTime can be used to find PVCs unused for a long time (e.g. more than 30 days)."
+  wrong_version_facts:
+    - "Unused PVC tracking is beta and enabled by default (Kubernetes v1.37 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.36 [alpha] (feature gate PersistentVolumeClaimUnusedSinceTime, disabled by default)
+
+    When enabled, the PVC protection controller adds an `Unused`
+    condition to each
+    PersistentVolumeClaim to indicate whether it is currently referenced by any
+    non-terminal Pod.
+
+    `Unused` with status `"True"` (reason `NoPodsUsingPVC`)
+    : No non-terminal Pod references this PVC. The `lastTransitionTime` records when
+      the PVC became unused.
+
+    For example, to find all PVCs that have been
+    unused for more than 30 days, you could query for PVCs where the `Unused`
+    condition has `status: "True"` and `lastTransitionTime` is older than 30 days.
+  check: self-checked
+
+- id: q012
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I used ReadWriteOnce but two pods on the same node can still write to the volume. Which access mode guarantees only one pod in the whole cluster can use it?"
+  expected:
+    - {page_path: concepts/storage/persistent-volumes.md, anchor: access-modes}
+  answer_facts:
+    - "ReadWriteOnce means mountable read-write by a single node, and still allows multiple pods on that same node to access it."
+    - "ReadWriteOncePod (RWOP) means the volume can be mounted read-write by a single Pod across the whole cluster."
+    - "ReadWriteOncePod is only supported for CSI volumes."
+  wrong_version_facts: []
+  evidence: |
+    `ReadWriteOnce`
+    : the volume can be mounted as read-write by a single node. ReadWriteOnce access
+      mode still can allow multiple pods to access (read from or write to) that volume when the pods are
+      running on the same node. For single pod access, please see ReadWriteOncePod.
+
+    `ReadWriteOncePod`
+    : FEATURE STATE: Kubernetes v1.29 [stable]
+      the volume can be mounted as read-write by a single Pod. Use ReadWriteOncePod
+      access mode if you want to ensure that only one pod across the whole cluster can
+      read that PVC or write to it.
+
+    Note: The `ReadWriteOncePod` access mode is only supported for
+    CSI volumes and Kubernetes version
+    1.22+.
+  check: self-checked
+
+- id: q013
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "How can I mount the CA certificates from ClusterTrustBundle objects into my pod as a file, and do I need to turn on any feature gates for it?"
+  expected:
+    - {page_path: concepts/storage/projected-volumes.md, anchor: clustertrustbundle}
+  answer_facts:
+    - "Use a clusterTrustBundle projected volume source; it writes the bundles' certificates into an auto-updating file at `path`."
+    - "In v1.37 the clusterTrustBundle projection is stable (feature gate ClusterTrustBundleProjection, enabled by default), so no gate needs enabling."
+    - "Bundles are selected by name or by signerName (optionally with labelSelector)."
+  wrong_version_facts:
+    - "ClusterTrustBundle projection is beta and disabled by default (Kubernetes v1.33 [beta])."
+    - "You must enable the ClusterTrustBundle feature gate and --runtime-config=certificates.k8s.io/v1beta1/clustertrustbundles=true"
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [stable] (feature gate ClusterTrustBundleProjection, enabled by default)
+
+    The `clusterTrustBundle` projected volume source injects the contents of one or more
+    ClusterTrustBundle
+    objects as an automatically-updating file in the container filesystem.
+
+    ClusterTrustBundles can be selected either by name
+    or by signer name.
+  check: self-checked
+
+- id: q014
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "We almost lost a database because deleting its PVC also deleted the dynamically provisioned volume. Why does that happen and how do I stop it?"
+  expected:
+    - {page_path: tasks/administer-cluster/change-pv-reclaim-policy.md, anchor: why-change-reclaim-policy-of-a-persistentvolume}
+    - {page_path: tasks/administer-cluster/change-pv-reclaim-policy.md, anchor: changing-the-reclaim-policy-of-a-persistentvolume}
+  answer_facts:
+    - "Dynamically provisioned PersistentVolumes default to the Delete reclaim policy, so the volume is deleted when its PVC is deleted."
+    - "With the Retain policy the PV is not deleted; it moves to the Released phase and its data can be recovered manually."
+    - "Change it with kubectl patch pv <your-pv-name> -p '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'."
+  wrong_version_facts: []
+  evidence: |
+    For dynamically provisioned PersistentVolumes,
+    the default reclaim policy is "Delete". This means that a dynamically provisioned
+    volume is automatically deleted when a user deletes the corresponding
+    PersistentVolumeClaim.
+
+    With the "Retain" policy, if a user deletes a PersistentVolumeClaim,
+    the corresponding PersistentVolume will not be deleted. Instead, it is moved to the
+    Released phase, where all of its data can be manually recovered.
+
+    kubectl patch pv <your-pv-name> -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
+  check: self-checked
+
+- id: q015
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Two StorageClasses in my cluster are both annotated as default. Which one does a new PVC without storageClassName get?"
+  expected:
+    - {page_path: concepts/storage/storage-classes.md, anchor: default-storageclass}
+  answer_facts:
+    - "When a PVC does not specify storageClassName, the default StorageClass is used."
+    - "If more than one StorageClass has storageclass.kubernetes.io/is-default-class set to true, Kubernetes uses the most recently created default StorageClass."
+    - "You should try to have only one default StorageClass; multiple defaults are allowed for seamless migration."
+  wrong_version_facts: []
+  evidence: |
+    When a PVC does not specify a `storageClassName`, the default StorageClass is
+    used.
+
+    If you set the
+    `storageclass.kubernetes.io/is-default-class`
+    annotation to true on more than one StorageClass in your cluster, and you then
+    create a PersistentVolumeClaim with no `storageClassName` set, Kubernetes
+    uses the most recently created default StorageClass.
+
+    Note: You should try to only have one StorageClass in your cluster that is
+    marked as the default. The reason that Kubernetes allows you to have
+    multiple default StorageClasses is to allow for seamless migration.
+  check: self-checked
+
+- id: q016
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I need per-pod scratch space like emptyDir, but with a fixed size from a storage class (possibly network storage), and it should be cleaned up with the pod. What should I use?"
+  expected:
+    - {page_path: concepts/storage/ephemeral-volumes.md, anchor: generic-ephemeral-volumes}
+    - {page_path: concepts/storage/ephemeral-volumes.md, anchor: lifecycle-and-persistentvolumeclaim}
+  answer_facts:
+    - "Use a generic ephemeral volume (`ephemeral.volumeClaimTemplate` in the Pod's volumes); storage can be local or network-attached and can have a fixed size."
+    - "The ephemeral volume controller creates a PVC in the Pod's namespace and ensures it is deleted when the Pod is deleted."
+  wrong_version_facts: []
+  evidence: |
+    Generic ephemeral volumes are similar to `emptyDir` volumes in the
+    sense that they provide a per-pod directory for scratch data that is
+    usually empty after provisioning.
+
+    - Storage can be local or network-attached.
+    - Volumes can have a fixed size that Pods are not able to exceed.
+
+    ephemeral:
+            volumeClaimTemplate:
+
+    When such a Pod gets
+    created, the ephemeral volume controller then creates an actual PersistentVolumeClaim
+    object in the same namespace as the Pod and ensures that the PersistentVolumeClaim
+    gets deleted when the Pod gets deleted.
+  check: self-checked
+
+- id: q017
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Can I put a 5 MB config file into a ConfigMap? What's the size limit?"
+  expected:
+    - {page_path: concepts/configuration/configmap.md, anchor: motivation}
+  answer_facts:
+    - "The data stored in a ConfigMap cannot exceed 1 MiB, so a 5 MB file does not fit."
+    - "For larger settings, consider mounting a volume or using a separate database or file service."
+  wrong_version_facts: []
+  evidence: |
+    Note: A ConfigMap is not designed to hold large chunks of data. The data stored in a
+    ConfigMap cannot exceed 1 MiB. If you need to store settings that are
+    larger than this limit, you may want to consider mounting a volume or use a
+    separate database or file service.
+  check: self-checked
+
+- id: q018
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Are Kubernetes Secrets encrypted by default? Who can actually read them?"
+  expected:
+    - {page_path: concepts/configuration/secret.md, anchor: ""}
+  answer_facts:
+    - "By default Secrets are stored unencrypted in the API server's data store (etcd)."
+    - "Anyone with API access or etcd access can retrieve them, and anyone who can create a Pod in a namespace can read any Secret in that namespace."
+    - "Recommended steps include enabling encryption at rest and least-privilege RBAC for Secrets."
+  wrong_version_facts: []
+  evidence: |
+    Caution: Kubernetes Secrets are, by default, stored unencrypted in the API server's underlying data store
+    (etcd). Anyone with API access can retrieve or modify a Secret, and so can anyone with access to etcd.
+    Additionally, anyone who is authorized to create a Pod in a namespace can use that access to read
+    any Secret in that namespace; this includes indirect access such as the ability to create a
+    Deployment.
+
+    1. Enable Encryption at Rest for Secrets.
+    1. Enable or configure RBAC rules with
+       least-privilege access to Secrets.
+  check: self-checked
+
+- id: q019
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I never set imagePullPolicy. Will the kubelet re-pull my image every time if I use the :latest tag versus a version tag like v1.2?"
+  expected:
+    - {page_path: concepts/containers/images.md, anchor: image-pull-policy}
+  answer_facts:
+    - "If imagePullPolicy is omitted and the tag is :latest (or no tag is given), it is set to Always."
+    - "If imagePullPolicy is omitted and the tag is not :latest, it is set to IfNotPresent."
+    - "The value is set when the object is first created and is not updated if the tag later changes."
+  wrong_version_facts: []
+  evidence: |
+    - if you omit the `imagePullPolicy` field, and the tag for the container image is
+      `:latest`, `imagePullPolicy` is automatically set to `Always`.
+    - if you omit the `imagePullPolicy` field, and you don't specify the tag for the
+      container image, `imagePullPolicy` is automatically set to `Always`.
+    - if you omit the `imagePullPolicy` field, and you specify a tag for the container
+      image that isn't `:latest`, the `imagePullPolicy` is automatically set to
+      `IfNotPresent`.
+
+    Note: The value of `imagePullPolicy` of the container is always set when the object is
+    first _created_, and is not updated if the image's tag or digest later changes.
+  check: self-checked
+
+- id: q020
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My preStop hook takes 55 seconds and the container gets killed before it shuts down cleanly. Does the grace period include the hook time?"
+  expected:
+    - {page_path: concepts/containers/container-lifecycle-hooks.md, anchor: hook-handler-execution}
+  answer_facts:
+    - "The PreStop hook must complete before the TERM signal is sent to the container."
+    - "terminationGracePeriodSeconds covers the total time for the PreStop hook plus the container stopping normally."
+    - "If the hook plus normal stop exceed the grace period (e.g. 55+10 > 60), the container is killed before it can stop normally."
+  wrong_version_facts: []
+  evidence: |
+    `PreStop` hooks are not executed asynchronously from the signal to stop the Container; the hook must
+    complete its execution before the TERM signal can be sent.
+
+    This grace period applies to the total time it takes for
+    both the `PreStop` hook to execute and for the Container to stop normally. If, for example,
+    `terminationGracePeriodSeconds` is 60, and the hook takes 55 seconds to complete, and the Container
+    takes 10 seconds to stop normally after receiving the signal, then the Container will be killed
+    before it can stop normally, since `terminationGracePeriodSeconds` is less than the total time
+    (55+10) it takes for these two things to happen.
+  check: self-checked
+
+# ---- batch 3: q021-q030 ----
+- id: q021
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "One of my nodes lost network. How long until Kubernetes starts evicting its pods, and what does the node's Ready condition show meanwhile?"
+  expected:
+    - {page_path: concepts/architecture/nodes.md, anchor: node-controller}
+  answer_facts:
+    - "When a node becomes unreachable, the node controller sets its Ready condition to Unknown."
+    - "By default the node controller waits 5 minutes after marking the node Unknown before submitting the first eviction request."
+    - "The node controller checks each node every 5 seconds by default (--node-monitor-period on kube-controller-manager)."
+  wrong_version_facts: []
+  evidence: |
+    - In the case that a node becomes unreachable, updating the `Ready` condition
+      in the Node's `.status` field. In this case the node controller sets the
+      `Ready` condition to `Unknown`.
+    - If a node remains unreachable: triggering
+      API-initiated eviction
+      for all of the Pods on the unreachable node. By default, the node controller
+      waits 5 minutes between marking the node as `Unknown` and submitting
+      the first eviction request.
+
+    By default, the node controller checks the state of each node every 5 seconds.
+    This period can be configured using the `--node-monitor-period` flag on the
+    `kube-controller-manager` component.
+  check: self-checked
+
+- id: q022
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "When I delete a Deployment, are its ReplicaSets and Pods deleted before or after the Deployment object disappears? What's the default?"
+  expected:
+    - {page_path: concepts/architecture/garbage-collection.md, anchor: background-deletion}
+    - {page_path: concepts/architecture/garbage-collection.md, anchor: foreground-deletion}
+  answer_facts:
+    - "By default Kubernetes uses background cascading deletion: the owner is deleted immediately and the garbage collector cleans up dependents in the background."
+    - "With foreground cascading deletion the owner enters a deletion-in-progress state, dependents are deleted first, then the owner."
+  wrong_version_facts: []
+  evidence: |
+    In background cascading deletion, the Kubernetes API server deletes the owner
+    object immediately and the garbage collector controller (custom or default)
+    cleans up the dependent objects in the background.
+
+    By default, Kubernetes uses background cascading deletion unless
+    you manually use foreground deletion or choose to orphan the dependent objects.
+
+    In foreground cascading deletion, the owner object you're deleting first enters
+    a *deletion in progress* state.
+
+    After the owner object enters the *deletion in progress* state, the controller
+    deletes dependents it knows about. After deleting all the dependent objects it knows about,
+    the controller deletes the owner object.
+  check: self-checked
+
+- id: q023
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Is the connection from the API server to the kubelet (for kubectl logs and exec) safe on an untrusted network? How do I secure it?"
+  expected:
+    - {page_path: concepts/architecture/control-plane-node-communication.md, anchor: api-server-to-kubelet}
+  answer_facts:
+    - "By default the API server does not verify the kubelet's serving certificate, so the connection is unsafe over untrusted or public networks."
+    - "Use --kubelet-certificate-authority to give the API server a root certificate bundle to verify the kubelet's serving certificate."
+    - "Kubelet authentication and/or authorization should be enabled to secure the kubelet API."
+  wrong_version_facts: []
+  evidence: |
+    These connections terminate at the kubelet's HTTPS endpoint. By default, the API server does not
+    verify the kubelet's serving certificate, which makes the connection subject to man-in-the-middle
+    attacks and **unsafe** to run over untrusted and/or public networks.
+
+    To verify this connection, use the `--kubelet-certificate-authority` flag to provide the API
+    server with a root certificate bundle to use to verify the kubelet's serving certificate.
+
+    Finally, Kubelet authentication and/or authorization
+    should be enabled to secure the kubelet API.
+  check: self-checked
+
+- id: q024
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "My pod wrote 40 MiB of logs but kubectl logs only shows the last part. How does container log rotation work and how do I change the size?"
+  expected:
+    - {page_path: concepts/cluster-administration/logging.md, anchor: log-rotation}
+  answer_facts:
+    - "The kubelet rotates container logs; containerLogMaxSize (default 10Mi) and containerLogMaxFiles (default 5) are set in the kubelet configuration file."
+    - "Only the contents of the latest log file are available through kubectl logs."
+  wrong_version_facts: []
+  evidence: |
+    The kubelet is responsible for rotating container logs and managing the
+    logging directory structure.
+
+    You can configure two kubelet configuration settings,
+    `containerLogMaxSize` (default 10Mi) and `containerLogMaxFiles` (default 5),
+    using the kubelet configuration file.
+
+    Note: Only the contents of the latest log file are available through `kubectl logs`.
+
+    For example, if a Pod writes 40 MiB of logs and the kubelet rotates logs
+    after 10 MiB, running `kubectl logs` returns at most 10MiB of data.
+  check: self-checked
+
+- id: q025
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "When a node reboots, my pods are killed abruptly. How do I make the kubelet give pods time to shut down, and why isn't it doing it already?"
+  expected:
+    - {page_path: concepts/cluster-administration/node-shutdown.md, anchor: configuring-graceful-node-shutdown}
+  answer_facts:
+    - "Configure shutdownGracePeriod and shutdownGracePeriodCriticalPods in the KubeletConfiguration."
+    - "Both default to zero, which does not activate graceful node shutdown; both must be set to non-zero values."
+    - "E.g. shutdownGracePeriod=30s and shutdownGracePeriodCriticalPods=10s reserve the first 20s for normal pods and the last 10s for critical pods."
+  wrong_version_facts: []
+  evidence: |
+    Note that by default, both configuration options described below,
+    `shutdownGracePeriod` and `shutdownGracePeriodCriticalPods`, are set to zero,
+    thus not activating the graceful node shutdown functionality.
+    To activate the feature, both options should be configured appropriately and
+    set to non-zero values.
+
+    For example, if `shutdownGracePeriod=30s`, and
+    `shutdownGracePeriodCriticalPods=10s`, kubelet will delay the node shutdown by
+    30 seconds. During the shutdown, the first 20 (30-10) seconds would be reserved
+    for gracefully terminating normal pods, and the last 10 seconds would be
+    reserved for terminating critical pods.
+  check: self-checked
+
+- id: q026
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How do I write a label selector that matches environment production or qa but excludes anything with tier frontend?"
+  expected:
+    - {page_path: concepts/overview/working-with-objects/labels.md, anchor: set-based-requirement}
+  answer_facts:
+    - "Set-based selectors support the operators in, notin and exists (key only)."
+    - "Use e.g. `environment in (production, qa)` and `tier notin (frontend)`; the comma separator acts as AND."
+  wrong_version_facts: []
+  evidence: |
+    Three kinds of operators are supported: `in`,`notin` and `exists` (only the key identifier).
+
+    environment in (production, qa)
+    tier notin (frontend, backend)
+
+    Similarly the comma separator acts as an _AND_ operator.
+  check: self-checked
+
+- id: q027
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "kubectl rejected my object name with uppercase letters. What are the naming rules for most Kubernetes objects?"
+  expected:
+    - {page_path: concepts/overview/working-with-objects/names.md, anchor: dns-subdomain-names}
+  answer_facts:
+    - "Most resource types require a DNS subdomain name as defined in RFC 1123."
+    - "It must contain no more than 253 characters and only lowercase alphanumeric characters, '-' or '.'."
+    - "It must start and end with an alphanumeric character."
+  wrong_version_facts: []
+  evidence: |
+    Most resource types require a name that can be used as a DNS subdomain name
+    as defined in RFC 1123.
+    This means the name must:
+
+    - contain no more than 253 characters
+    - contain only lowercase alphanumeric characters, '-' or '.'
+    - start with an alphanumeric character
+    - end with an alphanumeric character
+  check: self-checked
+
+- id: q028
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "My pod with a CPU request of 700m and no limit is rejected with 'must be less than or equal to cpu limit' in a namespace with a LimitRange. Why?"
+  expected:
+    - {page_path: concepts/policy/limit-range.md, anchor: limitrange-and-admission-checks-for-pods}
+  answer_facts:
+    - "A LimitRange does not check the consistency of the default values it applies, so its default limit can be lower than the container's request."
+    - "If that happens the Pod is invalid / not schedulable."
+    - "Setting both request and limit explicitly lets the Pod be scheduled with the same LimitRange."
+  wrong_version_facts: []
+  evidence: |
+    A LimitRange does **not** check the consistency of the default values it applies.
+    This means that a default value for the _limit_ that is set by LimitRange may be
+    less than the _request_ value specified for the container in the spec that a client
+    submits to the API server. If that happens, the final Pod will not be schedulable.
+
+    Pod "example-conflict-with-limitrange-cpu" is invalid: spec.containers[0].resources.requests: Invalid value: "700m": must be less than or equal to cpu limit
+
+    If you set both `request` and `limit`, then that new Pod will be scheduled successfully
+    even with the same LimitRange in place:
+  check: self-checked
+
+- id: q029
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "We added more nodes to the cluster. Does that automatically raise each namespace's ResourceQuota?"
+  expected:
+    - {page_path: concepts/policy/resource-quotas.md, anchor: quota-and-cluster-capacity}
+  answer_facts:
+    - "No: ResourceQuotas are independent of cluster capacity and expressed in absolute units."
+    - "Adding nodes does not automatically let each namespace consume more resources."
+    - "Quota creates no restrictions around nodes; pods from several namespaces may run on the same node."
+  wrong_version_facts: []
+  evidence: |
+    ResourceQuotas are independent of the cluster capacity. They are
+    expressed in absolute units. So, if you add nodes to your cluster, this does *not*
+    automatically give each namespace the ability to consume more resources.
+
+    Note that resource quota divides up aggregate cluster resources, but it creates no
+    restrictions around nodes: pods from several namespaces may run on the same node.
+  check: self-checked
+
+- id: q030
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "On our CI nodes with over 10,000 containers the kubelet fails because CRI list responses exceed the 16 MiB gRPC limit. Is CRI list streaming enabled by default?"
+  expected:
+    - {page_path: concepts/containers/cri.md, anchor: list-streaming}
+  answer_facts:
+    - "CRI list streaming is alpha in v1.37 (feature gate CRIListStreaming, disabled by default); you must enable the gate."
+    - "With it enabled the kubelet uses server-side streaming RPCs (StreamContainers, StreamPodSandboxes, StreamImages) to bypass the per-message size limit."
+    - "If the runtime doesn't support streaming RPCs, the kubelet falls back to the unary RPCs."
+  wrong_version_facts:
+    - "CRI list streaming is beta and enabled by default (Kubernetes v1.38 [beta])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.36 [alpha] (feature gate CRIListStreaming, disabled by default)
+
+    On nodes with a large number of containers
+    (for example, more than roughly 10,000 including both running and stopped), these
+    responses can exceed gRPC's default 16 MiB message size limit, causing the kubelet
+    to fail when reconciling state with the container runtime.
+
+    With the `CRIListStreaming` feature gate enabled, the kubelet uses server-side
+    streaming RPCs (such as `StreamContainers`, `StreamPodSandboxes`,
+    `StreamImages`) that allow the container runtime to divide results across
+    multiple response messages, bypassing the per-message size limit.
+
+    If the container runtime does not support streaming RPCs, the kubelet
+    automatically falls back to the standard unary RPCs for backward
+    compatibility.
+  check: self-checked
+
+# ---- batch 4: q031-q040 ----
+- id: q031
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "I want to see which pods would break under the restricted Pod Security Standard without actually rejecting them yet. What namespace labels do I use?"
+  expected:
+    - {page_path: concepts/security/pod-security-admission.md, anchor: pod-security-admission-labels-for-namespaces}
+  answer_facts:
+    - "Pod Security Admission has three modes: enforce (reject), audit (audit annotation, allowed) and warn (user-facing warning, allowed)."
+    - "Set the label pod-security.kubernetes.io/<MODE>: <LEVEL>, e.g. warn or audit with level restricted, to report violations without rejecting."
+    - "A namespace can configure any or all modes, with different levels per mode."
+  wrong_version_facts: []
+  evidence: |
+    **enforce** | Policy violations will cause the pod to be rejected.
+    **audit** | Policy violations will trigger the addition of an audit annotation to the event recorded in the audit log, but are otherwise allowed.
+    **warn** | Policy violations will trigger a user-facing warning, but are otherwise allowed.
+
+    A namespace can configure any or all modes, or even set a different level for different modes.
+
+    # MODE must be one of `enforce`, `audit`, or `warn`.
+    # LEVEL must be one of `privileged`, `baseline`, or `restricted`.
+    pod-security.kubernetes.io/<MODE>: <LEVEL>
+  check: self-checked
+
+- id: q032
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I gave our monitoring tool only list and watch on Secrets, not get. Can it still read secret values?"
+  expected:
+    - {page_path: concepts/security/rbac-good-practices.md, anchor: listing-secrets}
+  answer_facts:
+    - "Yes: list and watch access on Secrets also effectively reveal the Secret contents."
+    - "A List response (e.g. kubectl get secrets -A -o yaml) includes the contents of all Secrets."
+  wrong_version_facts: []
+  evidence: |
+    It is also important to note that `list` and `watch` access also effectively allow for users to reveal the Secret contents.
+    For example, when a List response is returned (for example, via `kubectl get secrets -A -o yaml`), the response
+    includes the contents of all Secrets.
+  check: self-checked
+
+- id: q033
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I didn't set serviceAccountName on my pod. Which service account does it run as and what permissions does that account have?"
+  expected:
+    - {page_path: concepts/security/service-accounts.md, anchor: default-service-accounts}
+  answer_facts:
+    - "Kubernetes assigns the namespace's `default` ServiceAccount to a Pod that doesn't specify one."
+    - "The default service account gets no permissions other than the default API discovery permissions granted to all authenticated principals (with RBAC enabled)."
+    - "Kubernetes automatically creates a `default` ServiceAccount in every namespace and replaces it if deleted."
+  wrong_version_facts: []
+  evidence: |
+    When you create a cluster, Kubernetes automatically creates a ServiceAccount
+    object named `default` for every namespace in your cluster. The `default`
+    service accounts in each namespace get no permissions by default other than the
+    default API discovery permissions
+    that Kubernetes grants to all authenticated principals if role-based access control (RBAC) is enabled.
+    If you delete the `default` ServiceAccount object in a namespace, the
+    control plane
+    replaces it with a new one.
+
+    If you deploy a Pod in a namespace, and you don't
+    manually assign a ServiceAccount to the Pod, Kubernetes
+    assigns the `default` ServiceAccount for that namespace to the Pod.
+  check: self-checked
+
+- id: q034
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Can I build a Kubernetes cluster where the control plane runs on Windows Server? Which Windows versions are supported for nodes?"
+  expected:
+    - {page_path: concepts/windows/intro.md, anchor: windows-nodes-in-kubernetes}
+  answer_facts:
+    - "No: you can only run the control plane on Linux; worker nodes can run Windows or Linux."
+    - "Windows nodes are supported on Windows Server 2022 or Windows Server 2025."
+    - "Kubernetes does not support Windows containers with Hyper-V isolation (process isolation only)."
+  wrong_version_facts: []
+  evidence: |
+    While you can only run the control plane on Linux,
+    you can deploy worker nodes running either Windows or Linux.
+
+    Windows nodes are
+    supported provided that the operating system is
+    Windows Server 2022 or Windows Server 2025.
+
+    Kubernetes does not support running Windows containers with
+    Hyper-V isolation.
+  check: self-checked
+
+- id: q035
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "In our mixed Linux/Windows cluster, Linux pods sometimes land on Windows nodes and fail. How do I keep each workload on the right OS?"
+  expected:
+    - {page_path: concepts/windows/user-guide.md, anchor: ensuring-os-specific-workloads-land-on-the-appropriate-container-host}
+  answer_facts:
+    - "Nodes carry the default label kubernetes.io/os = windows|linux; the best practice is a nodeSelector on it (e.g. \"kubernetes.io/os\": windows)."
+    - "Without a nodeSelector a Pod can be scheduled on any host, Windows or Linux."
+    - "Alternatively, taint Windows nodes (e.g. --register-with-taints='os=windows:NoSchedule') so only tolerating pods land there."
+  wrong_version_facts: []
+  evidence: |
+    * kubernetes.io/os = [windows|linux]
+
+    If a Pod specification does not specify a `nodeSelector` such as `"kubernetes.io/os": windows`,
+    it is possible the Pod can be scheduled on any host, Windows or Linux.
+
+    The best practice for Kubernetes 1.36 is to use a `nodeSelector`.
+
+    For example:  `--register-with-taints='os=windows:NoSchedule'`
+  check: self-checked
+
+- id: q036
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "How do I take a backup snapshot of etcd and check that the snapshot file is valid?"
+  expected:
+    - {page_path: tasks/administer-cluster/configure-upgrade-etcd.md, anchor: built-in-snapshot}
+  answer_facts:
+    - "Create a snapshot from a live member with `etcdctl snapshot save` (e.g. ETCDCTL_API=3 etcdctl --endpoints $ENDPOINT snapshot save snapshot.db)."
+    - "Verify it with `etcdutl --write-out=table snapshot status snapshot.db`; `etcdctl snapshot status` is deprecated."
+    - "Creating the snapshot does not affect the member's performance."
+  wrong_version_facts: []
+  evidence: |
+    A snapshot may either be created from a live
+    member with the `etcdctl snapshot save` command or by copying the
+    `member/snap/db` file from an etcd
+    data directory
+    that is not currently used by an etcd process. Creating the snapshot will
+    not affect the performance of the member.
+
+    ETCDCTL_API=3 etcdctl --endpoints $ENDPOINT snapshot save snapshot.db
+
+    etcdutl --write-out=table snapshot status snapshot.db
+
+    Note:    The usage of `etcdctl snapshot status` has been **deprecated** since etcd v3.5.x and is slated for removal from etcd v3.6.
+  check: self-checked
+
+- id: q037
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Our kubeadm cluster is almost a year old. How do I check when the control plane certificates expire, and will they be renewed automatically?"
+  expected:
+    - {page_path: tasks/administer-cluster/kubeadm/kubeadm-certs.md, anchor: check-certificate-expiration}
+    - {page_path: tasks/administer-cluster/kubeadm/kubeadm-certs.md, anchor: automatic-certificate-renewal}
+  answer_facts:
+    - "Run `kubeadm certs check-expiration` to see when certificates expire."
+    - "kubeadm renews all certificates during a control plane upgrade."
+    - "kubeadm cannot manage certificates signed by an external CA."
+  wrong_version_facts: []
+  evidence: |
+    Note: `kubeadm` cannot manage certificates signed by an external CA.
+
+    You can use the `check-expiration` subcommand to check when certificates expire:
+
+    kubeadm certs check-expiration
+
+    kubeadm renews all the certificates during control plane
+    upgrade.
+  check: self-checked
+
+- id: q038
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Do I need to enable a feature gate to use the CPU Manager on Windows nodes, and what else is required to get exclusive CPUs?"
+  expected:
+    - {page_path: tasks/administer-cluster/cpu-management-policies.md, anchor: windows-support}
+  answer_facts:
+    - "In v1.38 Windows CPU affinity is beta and the WindowsCPUAndMemoryAffinity feature gate is enabled by default."
+    - "The default CPU Manager policy is still none; configure the static policy to assign exclusive CPUs."
+    - "It requires CRI v1 with the WindowsCpuGroupAffinity field and containerd v2.3.5 or later."
+  wrong_version_facts:
+    - "WindowsCPUAndMemoryAffinity is alpha and disabled by default (Kubernetes v1.32 [alpha])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.38 [beta] (feature gate WindowsCPUAndMemoryAffinity, enabled by default)
+
+    In Kubernetes v1.38 and later, the `WindowsCPUAndMemoryAffinity` feature gate is enabled by default.
+    The default CPU Manager policy is still set to `none`, so enabling the feature gate alone does not change
+    workload behavior. To assign exclusive CPUs to eligible containers, configure the
+    `static` policy.
+
+    Windows CPU affinity requires CRI v1 with the `WindowsCpuGroupAffinity` field and containerd v2.3.5
+    or later with its paired runhcs release.
+  check: self-checked
+
+- id: q039
+  split: dev
+  kind: version_diff
+  version: v1.36
+  question: "I'd like the kubelet to give each pod its own X.509 client certificate via a projected volume. Is podCertificate available out of the box, or what must I enable?"
+  expected:
+    - {page_path: concepts/storage/projected-volumes.md, anchor: podcertificate}
+  answer_facts:
+    - "In v1.36 podCertificate projection is beta and disabled by default (feature gate PodCertificateRequest)."
+    - "You must enable the PodCertificateRequest feature gate and the kube-apiserver flag --runtime-config=certificates.k8s.io/v1beta1/podcertificaterequests=true."
+    - "The kubelet provisions a private key and X.509 certificate chain and refreshes them near expiration."
+  wrong_version_facts:
+    - "podCertificate projection is stable and enabled by default (Kubernetes v1.37 [stable])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.35 [beta] (feature gate PodCertificateRequest, disabled by default)
+
+    Note: In Kubernetes 1.36, you must enable support for Pod
+    Certificates using the `PodCertificateRequest` feature gate
+    and the `--runtime-config=certificates.k8s.io/v1beta1/podcertificaterequests=true`
+    kube-apiserver flag.
+
+    The `podCertificate` projected volumes source securely provisions a private key
+    and X.509 certificate chain for pod to use as client or server credentials.
+    Kubelet will then handle refreshing the private key and certificate chain when
+    they get close to expiration.
+  check: self-checked
+
+- id: q040
+  split: dev
+  kind: version_diff
+  version: v1.37
+  question: "Pods using a CSI volume get scheduled onto nodes where the CSI driver isn't installed yet. Can I stop that, and is the VolumeLimitScaling gate on by default?"
+  expected:
+    - {page_path: concepts/storage/storage-limits.md, anchor: preventing-pod-placement-without-csi-driver}
+  answer_facts:
+    - "In v1.37 VolumeLimitScaling is beta and enabled by default."
+    - "You must still opt in by setting spec.preventPodSchedulingIfMissing: true on the CSIDriver object; it defaults to false."
+  wrong_version_facts:
+    - "VolumeLimitScaling is alpha and disabled by default (Kubernetes v1.35 [alpha])."
+  evidence: |
+    FEATURE STATE: Kubernetes v1.37 [beta] (feature gate VolumeLimitScaling, enabled by default)
+
+    The `VolumeLimitScaling`
+    feature gate
+    is enabled by default in Kubernetes v1.37.
+
+    However, preventing pod placement on nodes without a CSI driver requires explicit opt-in
+    via the `spec.preventPodSchedulingIfMissing` field of the `CSIDriver` object.
+
+    The `preventPodSchedulingIfMissing` field defaults to `false` and must be set to `true`
+    if you do not want pods to be scheduled on nodes without a CSI driver.
+  check: self-checked
+
+# ---- batch 5: q041-q050 ----
+- id: q041
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "I need to patch the kernel on a node. How do I move the pods off it safely so PodDisruptionBudgets are respected?"
+  expected:
+    - {page_path: tasks/administer-cluster/safely-drain-node.md, anchor: use-kubectl-drain-to-remove-a-node-from-service}
+  answer_facts:
+    - "Use `kubectl drain` to safely evict all pods from the node before maintenance; it respects PodDisruptionBudgets and graceful termination."
+    - "When kubectl drain returns successfully, all pods (except excluded system pods) have been safely evicted and it is safe to bring the node down."
+    - "Pods that tolerate the node.kubernetes.io/unschedulable taint, or that set nodeName directly, can still run on the drained node."
+  wrong_version_facts: []
+  evidence: |
+    You can use `kubectl drain` to safely evict all of your pods from a
+    node before you perform maintenance on the node (e.g. kernel upgrade,
+    hardware maintenance, etc.). Safe evictions allow the pod's containers
+    to gracefully terminate
+    and will respect the PodDisruptionBudgets you have specified.
+
+    When `kubectl drain` returns successfully, that indicates that all of
+    the pods (except the ones excluded as described in the previous paragraph)
+    have been safely evicted (respecting the desired graceful termination period,
+    and respecting the PodDisruptionBudget you have defined). It is then safe to
+    bring down the node by powering down its physical machine or, if running on a
+    cloud platform, deleting its virtual machine.
+
+    Note: If any new Pods tolerate the `node.kubernetes.io/unschedulable` taint, then those Pods
+    might be scheduled to the node you have drained.
+
+    If you or another API user directly set the `nodeName`
+    field for a Pod (bypassing the scheduler), then the Pod is bound to the specified node
+    and will run there, even though you have drained that node and marked it unschedulable.
+  check: self-checked
+
+- id: q042
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "I just enabled encryption at rest for Secrets. Are my existing Secrets encrypted now, or only new ones? How do I encrypt the old ones?"
+  expected:
+    - {page_path: tasks/administer-cluster/encrypt-data.md, anchor: ensure-all-secrets-are-encrypted}
+  answer_facts:
+    - "Only newly written objects are encrypted; existing objects must be rewritten to be encrypted."
+    - "Run `kubectl get secrets --all-namespaces -o json | kubectl replace -f -` to rewrite all Secrets with the same data."
+    - "It is safe to run the command more than once; retry on conflicting-write errors."
+  wrong_version_facts: []
+  evidence: |
+    It's often not enough to make sure that new objects get encrypted: you also want that
+    encryption to apply to the objects that are already stored.
+
+    kubectl get secrets --all-namespaces -o json | kubectl replace -f -
+
+    The command above reads all Secrets and then updates them with the same data, in order to
+    apply server side encryption.
+
+    Note: If an error occurs due to a conflicting write, retry the command.
+    It is safe to run that command more than once.
+  check: self-checked
+
+- id: q043
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "Why does kubectl describe node show less allocatable memory than the node's capacity? How is Allocatable calculated?"
+  expected:
+    - {page_path: tasks/administer-cluster/reserve-compute-resources.md, anchor: node-allocatable}
+  answer_facts:
+    - "Allocatable is the amount of compute resources available for pods; the scheduler does not over-subscribe it."
+    - "The kubelet calculates Allocatable by subtracting kubeReserved, systemReserved and the eviction thresholds from Capacity (and, for memory, pre-allocated hugepages)."
+    - "For memory, Capacity is MemTotal from /proc/meminfo, not the physical memory installed."
+  wrong_version_facts: []
+  evidence: |
+    'Allocatable' on a Kubernetes node is defined as the amount of compute resources
+    that are available for pods. The scheduler does not over-subscribe
+    'Allocatable'.
+
+    The `kubelet` calculates 'Allocatable' by subtracting `kubeReserved`,
+    `systemReserved`, and the eviction thresholds from the node's `Capacity`. For
+    `memory`, the `kubelet` also subtracts any pre-allocated hugepages, which the
+    `kubelet` reports as separate `hugepages-<size>` resources.
+
+    Note: For `memory`, the node's `Capacity` is the `MemTotal` value from
+    `/proc/meminfo`, not the physical memory installed in the machine.
+  check: self-checked
+
+- id: q044
+  split: dev
+  kind: version_diff
+  version: v1.38
+  question: "Can I change the sizeLimit of a running pod's memory-backed emptyDir (medium: Memory) without restarting it? Is that on by default?"
+  expected:
+    - {page_path: concepts/configuration/manage-resources-containers.md, anchor: memory-backed-emptydir}
+  answer_facts:
+    - "In v1.38 this is beta and enabled by default (feature gate InPlacePodVerticalScalingMemoryBackedVolumes)."
+    - "You can add, modify or remove the sizeLimit of a memory-backed emptyDir on a running Pod via the Pod /resize subresource, without recreating the Pod or restarting containers."
+    - "Without a sizeLimit, the volume may consume up to the pod's memory limit."
+  wrong_version_facts:
+    - "Resizing memory-backed emptyDir is alpha and disabled by default (Kubernetes v1.37 [alpha])."
+  evidence: |
+    Note: FEATURE STATE: Kubernetes v1.38 [beta] (feature gate InPlacePodVerticalScalingMemoryBackedVolumes, enabled by default)
+
+    When the `InPlacePodVerticalScalingMemoryBackedVolumes` feature gate is enabled, you can dynamically add, modify, or remove the `sizeLimit` of a memory-backed (`medium: Memory`) `emptyDir` volume on a running Pod via the Pod `/resize` subresource without requiring Pod recreation or container restarts.
+
+    Caution: If you do not specify a `sizeLimit` for an `emptyDir` volume, that volume may
+    consume up to that pod's memory limit (`Pod.spec.resources.limits.memory` or
+    `Pod.spec.containers[].resources.limits.memory`).
+  check: self-checked
+
+- id: q045
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "Can I use the cluster CA in the kube-root-ca.crt ConfigMap to sign and trust certificates for my own apps?"
+  expected:
+    - {page_path: tasks/tls/managing-tls-in-a-cluster.md, anchor: trusting-tls-in-a-cluster}
+  answer_facts:
+    - "No: the CA in kube-root-ca.crt should only be used to verify internal Kubernetes endpoints (e.g. the kubernetes Service in the default namespace)."
+    - "For workloads, generate a separate CA and distribute its certificate using a ConfigMap your pods can read."
+  wrong_version_facts: []
+  evidence: |
+    Note: Even though the custom CA certificate may be included in the filesystem (in the
+    ConfigMap `kube-root-ca.crt`),
+    you should not use that certificate authority for any purpose other than to verify internal
+    Kubernetes endpoints. An example of an internal Kubernetes endpoint is the
+    Service named `kubernetes` in the default namespace.
+
+    If you want to use a custom certificate authority for your workloads, you should generate
+    that CA separately, and distribute its CA certificate using a
+    ConfigMap that your pods
+    have access to read.
+  check: self-checked
+
+- id: q046
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "How long are kubelet client certificates valid, and how do I make the kubelet renew its certificate automatically before it expires?"
+  expected:
+    - {page_path: tasks/tls/certificate-rotation.md, anchor: overview}
+    - {page_path: tasks/tls/certificate-rotation.md, anchor: enabling-client-certificate-rotation}
+  answer_facts:
+    - "By default kubelet certificates are issued with a one-year expiration."
+    - "The kubelet flag --rotate-certificates makes it request a new certificate as the current one approaches expiration."
+    - "kube-controller-manager's --cluster-signing-duration controls how long certificates are issued for."
+  wrong_version_facts: []
+  evidence: |
+    By
+    default, these certificates are issued with a one-year expiration so that they do
+    not need to be renewed too frequently.
+
+    The `kubelet` process accepts an argument `--rotate-certificates` that controls
+    if the kubelet will automatically request a new certificate as the expiration of
+    the certificate currently in use approaches.
+
+    The `kube-controller-manager` process accepts an argument
+    `--cluster-signing-duration`  (`--experimental-cluster-signing-duration` prior to 1.19)
+    that controls how long certificates will be issued for.
+  check: self-checked
+
+- id: q047
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "Our clusters run v1.37 and v1.39. Can I use a single kubectl v1.38 binary on Linux for both?"
+  expected:
+    - {page_path: tasks/tools/install-kubectl-linux.md, anchor: before-you-begin}
+  answer_facts:
+    - "kubectl must be within one minor version of the cluster."
+    - "A v1.38 client can communicate with v1.37, v1.38 and v1.39 control planes, so yes."
+  wrong_version_facts: []
+  evidence: |
+    You must use a kubectl version that is within one minor version difference of
+    your cluster. For example, a v1.38 client can communicate
+    with v1.37, v1.38,
+    and v1.39 control planes.
+  check: self-checked
+
+- id: q048
+  split: dev
+  kind: ordinary
+  version: v1.36
+  question: "My nodes become unstable under memory pressure. The kubelet uses cgroupfs while the OS uses systemd. Which cgroup driver should I use and where do I set it?"
+  expected:
+    - {page_path: setup/production-environment/container-runtimes.md, anchor: systemd-cgroup-driver}
+    - {page_path: setup/production-environment/container-runtimes.md, anchor: cgroup-drivers}
+  answer_facts:
+    - "Using cgroupfs with systemd as init gives two cgroup managers, which can make nodes unstable under resource pressure."
+    - "Use the systemd cgroup driver for both the kubelet (cgroupDriver: systemd in KubeletConfiguration) and the container runtime."
+    - "The kubelet and the container runtime must use the same cgroup driver."
+  wrong_version_facts: []
+  evidence: |
+    In some cases, nodes that are configured to use `cgroupfs` for the
+    kubelet and container runtime, but use `systemd` for the rest of the processes become
+    unstable under resource pressure.
+
+    The approach to mitigate this instability is to use `systemd` as the cgroup driver for
+    the kubelet and the container runtime when systemd is the selected init system.
+
+    cgroupDriver: systemd
+
+    It's critical that the kubelet and the container runtime use the same cgroup
+    driver and are configured the same.
+  check: self-checked
+
+- id: q049
+  split: dev
+  kind: ordinary
+  version: v1.37
+  question: "The kubelet won't start on my new kubeadm node and I have swap enabled. Do I have to turn swap off?"
+  expected:
+    - {page_path: setup/production-environment/tools/kubeadm/install-kubeadm.md, anchor: swap-configuration}
+  answer_facts:
+    - "By default the kubelet fails to start if swap is detected; swap must be disabled or tolerated."
+    - "To tolerate swap set failSwapOn: false; workloads still get no swap unless swapBehavior is set to something other than NoSwap."
+    - "To disable swap use `sudo swapoff -a` and make it persistent in e.g. /etc/fstab."
+  wrong_version_facts: []
+  evidence: |
+    The default behavior of a kubelet is to fail to start if swap memory is detected on a node.
+    This means that swap should either be disabled or tolerated by kubelet.
+
+    * To tolerate swap, add `failSwapOn: false` to kubelet configuration or as a command line argument.
+      Note: even if `failSwapOn: false` is provided, workloads wouldn't have swap access by default.
+      This can be changed by setting a `swapBehavior`, again in the kubelet configuration file. To use swap,
+      set a `swapBehavior` other than the default `NoSwap` setting.
+
+    * To disable swap, `sudo swapoff -a` can be used to disable swapping temporarily.
+      To make this change persistent across reboots, make sure swap is disabled in
+      config files like `/etc/fstab`, `systemd.swap`, depending how it was configured on your system.
+  check: self-checked
+
+- id: q050
+  split: dev
+  kind: ordinary
+  version: v1.38
+  question: "What's the biggest cluster Kubernetes is designed for? How many nodes and pods per node can I go up to?"
+  expected:
+    - {page_path: setup/best-practices/cluster-large.md, anchor: ""}
+  answer_facts:
+    - "Up to 5,000 nodes."
+    - "No more than 110 pods per node, 150,000 total pods and 300,000 total containers."
+  wrong_version_facts: []
+  evidence: |
+    Kubernetes v1.38 supports clusters with up to 5,000 nodes. More specifically,
+    Kubernetes is designed to accommodate configurations that meet *all* of the following criteria:
+
+    * No more than 110 pods per node
+    * No more than 5,000 nodes
+    * No more than 150,000 total pods
+    * No more than 300,000 total containers
+  check: self-checked

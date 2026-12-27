@@ -1,0 +1,124 @@
+# Proof that the quality gate blocks a deliberately worse prompt.
+# Runs the 20 gate questions with prompts/experiments/writer_worse.md (no citation rule,
+# encourages guessing and outside knowledge) and asserts the gate exits 1 (BLOCK) against the
+# live answer baseline. The job is GREEN only when the gate blocked.
+#
+# Needs the GROQ_API_KEY secret and eval/baselines/live-answer.json (a real run promoted from
+# main). Without the key it runs the fake client and proves only the mechanics: it says so in
+# the summary and does not claim a quality result.
+name: prove-gate-blocks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: groq-tests
+  cancel-in-progress: false
+
+env:
+  HF_HUB_DISABLE_XET: "1"
+  EMBED_MODEL: BAAI/bge-small-en-v1.5
+  RERANK_MODEL: Xenova/ms-marco-MiniLM-L-6-v2
+  MODEL_CACHE_DIR: .cache/models
+  UV_PYTHON: "3.13"
+  DATABASE_URL: postgresql://gatekube:gatekube@localhost:5432/gatekube
+  GATE_QUESTIONS: 20
+  WORST_CALLS_PER_QUESTION: 2
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: gatekube
+          POSTGRES_PASSWORD: gatekube
+          POSTGRES_DB: gatekube
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gatekube" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra models
+
+      - name: Real or fake model client?
+        id: mode
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then echo "llm=groq" >> "$GITHUB_OUTPUT"; else echo "llm=fake" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Preconditions for the real proof
+        id: budget
+        if: steps.mode.outputs.llm == 'groq'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f eval/baselines/live-answer.json ]; then
+            echo "::error::No eval/baselines/live-answer.json. Run answer-gate on main and promote it first."
+            exit 1
+          fi
+          scripts/groq_calls_today.sh "$RUNNER_TEMP/today.json"
+          remaining=$(uv run gatekube budget remaining --ledger "$RUNNER_TEMP/today.json")
+          need=$((GATE_QUESTIONS * WORST_CALLS_PER_QUESTION))
+          echo "remaining=$remaining" >> "$GITHUB_OUTPUT"
+          if [ "$remaining" -lt "$need" ]; then
+            echo "::error::Not enough Groq test budget left today ($remaining < $need). Re-run after 00:00 UTC."
+            exit 1
+          fi
+
+      - name: Build the search index
+        uses: ./.github/actions/build-index
+        with:
+          db-container: ${{ job.services.postgres.id }}
+
+      - name: Run the gate questions with the worse prompt, then gate
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LLM_DAILY_BUDGET_TESTS: ${{ steps.budget.outputs.remaining || '60' }}
+        run: |
+          set -o pipefail
+          scripts/prove_gate_blocks.sh eval/baselines/live-answer.json | tee "$RUNNER_TEMP/prove.log"
+          {
+            if [ "${{ steps.mode.outputs.llm }}" = "groq" ]; then
+              echo "## Proof: deliberately worse prompt (real Groq run)"
+            else
+              echo "## NOT a quality result: fake client, mechanics only"
+              echo "The fake client ignores the system prompt; the real proof needs the GROQ_API_KEY secret."
+            fi
+            echo '```'
+            cat "$RUNNER_TEMP/prove.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Charge today's Groq budget
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/prove/worse.json') != ''
+        run: uv run gatekube budget charge --ledger out/groq-calls.json --result out/prove/worse.json
+
+      - name: Upload Groq call count
+        if: always() && steps.mode.outputs.llm == 'groq' && hashFiles('out/groq-calls.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: groq-calls
+          path: out/groq-calls.json
+          retention-days: 3
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: prove-gate-blocks-${{ steps.mode.outputs.llm }}
+          path: out/prove/
+          if-no-files-found: ignore
+          retention-days: 90

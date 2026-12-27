@@ -1,0 +1,9 @@
+# CI / kind / local demo pins. v1.38 is pinned one commit BEFORE d3368b30 ("Fix typo" in
+# concepts/policy/resource-quotas.md: `count.pods` -> `count/pods`), so
+#   gatekube poll --version v1.38 --to-commit d3368b30f2f5518ecbeaaaf27d0b464d94d87d3d
+# produces exactly one real update message. Verified 2026-12-26 with git diff --raw.
+repo: https://github.com/kubernetes/website.git
+sources:
+  - version: v1.38
+    branch: main
+    commit: 62f19daf4d8c5966182d190f17f7f97ee6597a43

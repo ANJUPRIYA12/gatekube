@@ -1,0 +1,62 @@
+{
+  "kind": "bench",
+  "measured_at": "2026-12-27T02:05:53Z",
+  "llm": "none",
+  "git_sha": "e473f3d055f0ca3549353b96724a94759b681fc2",
+  "setup": {
+    "image": "gatekube-api:dev",
+    "image_size_mib": 2274.6,
+    "memory_limit": "512m",
+    "cpu_limit": "none (shares host CPUs)",
+    "host": "x86_64, 4 CPUs, cloud dev container",
+    "load_avg_1_5_15_at_end": [
+      4.51,
+      3.42,
+      3.11
+    ],
+    "db": "Postgres 17 + pgvector in a separate container (not counted)",
+    "questions": 50,
+    "runs": 3,
+    "command": "bench/run_bench.py --runs 3"
+  },
+  "metrics": {
+    "cold_start_s": 2.77,
+    "memory_mib": {
+      "idle_after_start": 337.5,
+      "after_sequential": 475.4,
+      "peak": 492.6,
+      "limit": "512m"
+    },
+    "oom_killed": false,
+    "restarts": 0,
+    "latency_ms": {
+      "keyword": {
+        "p50": 70.8,
+        "p95": 112.0,
+        "n": 150
+      },
+      "vector": {
+        "p50": 21.3,
+        "p95": 37.0,
+        "n": 150
+      },
+      "hybrid": {
+        "p50": 92.2,
+        "p95": 138.0,
+        "n": 150
+      },
+      "hybrid_rerank": {
+        "p50": 864.8,
+        "p95": 1406.8,
+        "n": 150
+      }
+    },
+    "burst_4_parallel_hybrid_rerank": {
+      "requests": 50,
+      "wall_s": 42.2,
+      "p50_ms": 3326.3,
+      "p95_ms": 3745.6
+    }
+  },
+  "notes": "Client-side HTTP latency on localhost, sequential unless stated. Memory is the API container's cgroup: v2 memory.current/memory.peak, or v1 memory.usage_in_bytes/max_usage_in_bytes (v1 counts page cache too)."
+}

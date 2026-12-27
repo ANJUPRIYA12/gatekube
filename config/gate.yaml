@@ -1,0 +1,92 @@
+# Quality gate thresholds. Used by `gatekube gate --candidate X.json --baseline Y.json`.
+#
+# How a metric is judged (src/gatekube/gate.py):
+#   allowed = max(abs, rel * baseline_value)
+#   better: higher -> BLOCK if candidate < baseline - allowed
+#   better: lower  -> BLOCK if candidate > baseline + allowed
+# A metric present in the baseline but missing from the candidate BLOCKS (we cannot show it
+# did not get worse). A metric missing from both is reported as "not measured" and skipped.
+#
+# Why tolerances at all: the samples are small. The answer gate runs 20 questions, so ONE
+# question changing its outcome moves a whole-set rate by 0.05 (1/20). LLM replies are not fully
+# deterministic even at temperature 0, so a zero tolerance on every metric would block harmless
+# changes at random. But tolerances are kept at "about one question" or below, and at ZERO for
+# the two failures the brief cares most about (wrong-version answers and answering what the
+# docs cannot support). A false block costs a re-run; a false pass ships a worse system.
+# These numbers are a starting point chosen by reasoning, not tuned on data; revisit them once
+# several real Groq runs of the same code show how much the metrics actually move.
+
+retrieval:
+  # Only the mode used in production is gated. Other modes are still reported.
+  modes: [hybrid_rerank]
+  metrics:
+    hit_at_5:
+      better: higher
+      # Search is deterministic for a fixed index, models and questions (CPU ONNX models,
+      # SQL ordering with tie-breaks). 0.02 = one question in 50, to absorb tiny float
+      # differences between machines flipping one borderline rank.
+      abs: 0.02
+    mrr_at_5:
+      better: higher
+      # Same reasoning: one question moving from rank 1 to rank 2 changes MRR by 0.5/50 = 0.01.
+      abs: 0.02
+
+answer:
+  metrics:
+    answer_correct_rate:
+      better: higher
+      # 0.10 = two of 20 gate questions. LLM non-determinism alone can flip one borderline
+      # question; two keeps the false-block rate low while still catching a real drop.
+      abs: 0.10
+    citation_valid_rate:
+      better: higher
+      # Citations are checked mechanically (section exists, right version), so they are much
+      # less noisy than correctness. One question (0.05) of slack.
+      abs: 0.05
+    wrong_version_rate:
+      better: lower
+      # ZERO tolerance: an answer for the wrong Kubernetes version is the failure this
+      # project exists to prevent. Any increase blocks; re-run if you think it was noise.
+      abs: 0.0
+    refusal_correct_rate:
+      better: higher
+      # ZERO tolerance: on unanswerable questions, answering instead of refusing means the
+      # system made something up.
+      abs: 0.0
+    false_refusal_rate:
+      better: lower
+      # One answerable question in 16 (the gate set has 16 answerable) = 0.0625. Allow one.
+      abs: 0.07
+    p95_latency_ms:
+      better: lower
+      # Groq latency varies with their load, and p95 of 20 samples is roughly the 2nd-worst
+      # sample. Allow +25% or +300 ms, whichever is larger.
+      rel: 0.25
+      abs: 300
+    tokens_per_question:
+      better: lower
+      # Token use is nearly deterministic for a fixed prompt and retrieval (the prompt is
+      # most of it). +10% catches prompt bloat and extra calls; it matters because the free
+      # tier allows 200,000 tokens a day per model.
+      rel: 0.10
+
+# The 20 dev questions the answer gate runs on relevant changes.
+# If `question_ids` is empty, the gate questions are chosen by `select`: the first N
+# questions of each kind with split=dev, sorted by id. That is deterministic for a given
+# question set. Once the 100 questions are user-checked, freeze the list by pasting the output
+# of `uv run gatekube gate-questions` into `question_ids`.
+# Holdout questions are never allowed here (checked at run time).
+answer_gate:
+  question_ids: []
+  select:
+    ordinary: 12
+    version_diff: 4
+    unanswerable: 4
+
+# Spreading the 80-question dev run over days (full-eval.yml).
+full_run:
+  # Worst case per question: writer twice (first try + one retry with a wider search) and
+  # checker twice. So the writer model limits us: 2 calls per question.
+  worst_case_calls_per_question: 2
+  # Groq free tier: 100 requests/day/model; tests may use 60 (brief). The live demo keeps 40.
+  tests_calls_per_day: 60
