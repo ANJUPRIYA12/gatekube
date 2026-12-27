@@ -67,7 +67,8 @@ stage_up() {
   if [ "${SKIP_ROLLOUTS:-0}" != 1 ]; then
     log "Argo Rollouts $ROLLOUTS_VERSION"
     kubectl create namespace argo-rollouts --dry-run=client -o yaml | kubectl apply -f -
-    kubectl apply -n argo-rollouts -f "https://github.com/argoproj/argo-rollouts/releases/download/$ROLLOUTS_VERSION/install.yaml"
+    # --server-side: the CRDs are too big for client-side apply's last-applied annotation (256 KiB).
+    kubectl apply --server-side -n argo-rollouts -f "https://github.com/argoproj/argo-rollouts/releases/download/$ROLLOUTS_VERSION/install.yaml"
     kubectl -n argo-rollouts rollout status deploy/argo-rollouts --timeout=180s
   fi
   kubectl -n monitoring rollout status deploy/prometheus --timeout=180s

@@ -9,11 +9,6 @@
 set -euo pipefail
 if [ $# -ne 2 ]; then echo "usage: $0 <ids> <out.json>" >&2; exit 64; fi
 ids="$1" out="$2"
-help=$(uv run gatekube eval-answers --help 2>/dev/null || true)
-if ! grep -q -- "--ids" <<<"$help"; then
-  echo "::error::'gatekube eval-answers --ids ... --out ...' is not available yet (phase 2 runner)." >&2
-  exit 3
-fi
 # eval-answers writes <dir>/answer-<run>.json; use a unique run name, then copy to $out.
 mkdir -p "$(dirname "$out")"
 run="gate-$(basename "$out" .json)-$(date -u +%Y%m%dT%H%M%S)"
