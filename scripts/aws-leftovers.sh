@@ -26,6 +26,7 @@ esac
 
 NOW_EPOCH=$(date -u +%s)
 FOUND=0
+ACTIVE=" "   # session ids of running, not-yet-expired sessions (their nodes/disks are expected)
 log() { printf '%s\n' "$*"; }
 flag() { FOUND=$((FOUND + 1)); log "  LEFTOVER: $*"; }
 
@@ -102,17 +103,24 @@ for r in "${REGIONS[@]}"; do
     if [[ "$MODE" == destroy-session ]] || { [[ "$MODE" == destroy-expired ]] && expired "$exp"; }; then
       flag "EKS cluster $c session=$sid expires=$exp -> destroying"; destroy_session "$r" "$sid" "$c"
     elif expired "$exp"; then flag "EKS cluster $c session=$sid EXPIRED at $exp"
-    else log "  active session: cluster $c session=$sid expires=$exp"; fi
+    else log "  active session: cluster $c session=$sid expires=$exp"; ACTIVE+="$sid "; fi
   done
 
   filt=(); [[ -n "$SESSION" ]] && filt=(--filters "Name=tag:session-id,Values=$SESSION")
   # EC2 instances that are not terminated
-  while read -r id type st proj; do [[ -n "$id" ]] && flag "EC2 $id $type $st project=$proj"; done < <(
-    aws ec2 describe-instances --region "$r" "${filt[@]}" --output text \
-      --query 'Reservations[].Instances[?State.Name!=`terminated`].[InstanceId,InstanceType,State.Name,(Tags[?Key==`project`].Value)[0]]')
+  while read -r id type st proj sid; do
+    [[ -z "$id" ]] && continue
+    [[ "$ACTIVE" == *" $sid "* && "$type" == m7i-flex.large ]] && { log "  active session node $id ($sid)"; continue; }
+    flag "EC2 $id $type $st project=$proj session=$sid"
+  done < <(aws ec2 describe-instances --region "$r" "${filt[@]}" --output text \
+      --query 'Reservations[].Instances[?State.Name!=`terminated`].[InstanceId,InstanceType,State.Name,(Tags[?Key==`project`].Value)[0],(Tags[?Key==`session-id`].Value)[0]]')
   # EBS volumes (0.0912 USD/GB-month)
-  while read -r l; do [[ -n "$l" ]] && flag "EBS $l"; done < <(aws ec2 describe-volumes --region "$r" "${filt[@]}" \
-    --query 'Volumes[].[VolumeId,Size,State]' --output text)
+  while read -r id size st sid; do
+    [[ -z "$id" ]] && continue
+    [[ "$ACTIVE" == *" $sid "* ]] && { log "  active session volume $id ($sid)"; continue; }
+    flag "EBS $id ${size}GB $st session=$sid"
+  done < <(aws ec2 describe-volumes --region "$r" "${filt[@]}" --output text \
+      --query 'Volumes[].[VolumeId,Size,State,(Tags[?Key==`session-id`].Value)[0]]')
   # Elastic IPs
   while read -r l; do [[ -n "$l" ]] && flag "EIP $l"; done < <(aws ec2 describe-addresses --region "$r" "${filt[@]}" \
     --query 'Addresses[].[PublicIp,AllocationId]' --output text)
@@ -127,8 +135,13 @@ for r in "${REGIONS[@]}"; do
       --query 'LoadBalancerDescriptions[].LoadBalancerName' --output text 2>/dev/null)
   fi
   # gatekube VPCs (free themselves, but a sign of an incomplete teardown)
-  while read -r l; do [[ -n "$l" ]] && flag "VPC $l (gatekube)"; done < <(aws ec2 describe-vpcs --region "$r" \
-    --filters Name=tag:project,Values=gatekube ${SESSION:+"Name=tag:session-id,Values=$SESSION"} --query 'Vpcs[].VpcId' --output text)
+  while read -r v sid; do
+    [[ -z "$v" ]] && continue
+    [[ "$ACTIVE" == *" $sid "* ]] && continue
+    flag "VPC $v (gatekube session=$sid)"
+  done < <(aws ec2 describe-vpcs --region "$r" --output text \
+    --filters Name=tag:project,Values=gatekube ${SESSION:+"Name=tag:session-id,Values=$SESSION"} \
+    --query 'Vpcs[].[VpcId,(Tags[?Key==`session-id`].Value)[0]]')
 done
 
 if (( FOUND > 0 )); then

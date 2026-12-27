@@ -57,6 +57,10 @@ module "eks" {
   name               = local.name
   kubernetes_version = var.kubernetes_version
 
+  # Passed explicitly (not only via provider default_tags) so the node launch template copies
+  # them onto the EC2 instances, EBS volumes and ENIs it creates: the leftovers check needs them.
+  tags = local.tags
+
   vpc_id                   = module.vpc.vpc_id
   subnet_ids               = module.vpc.public_subnets
   control_plane_subnet_ids = module.vpc.public_subnets

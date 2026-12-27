@@ -117,3 +117,32 @@ def test_report_mode_never_deletes(tmp_path):
     assert code == 1
     assert "EXPIRED" in out
     assert not [c for c in calls if " delete-" in f" {c}"]
+
+
+def test_active_session_nodes_are_expected_but_strays_are_flagged(tmp_path):
+    sc = {
+        **BOTH_REGIONS_ON,
+        "eks list-clusters@ap-south-2": "gatekube-s-5",
+        "eks describe-cluster@ap-south-2#gatekube-s-5": tags("5", "2999-01-01T00:00:00Z"),
+        "ec2 describe-instances@ap-south-2": (
+            "i-a\tm7i-flex.large\trunning\tgatekube\t5\ni-b\tm7i-flex.large\trunning\tgatekube\t4"
+        ),
+        "ec2 describe-volumes@ap-south-2": "vol-a\t30\tin-use\t5",
+    }
+    code, out, calls = run(tmp_path, sc)
+    assert code == 1
+    assert "active session node i-a" in out
+    assert "LEFTOVER: EC2 i-b" in out
+    assert "LEFTOVER: EBS" not in out
+
+
+def test_active_session_alone_is_not_a_leftover(tmp_path):
+    sc = {
+        **BOTH_REGIONS_ON,
+        "eks list-clusters@ap-south-1": "gatekube-s-6",
+        "eks describe-cluster@ap-south-1#gatekube-s-6": tags("6", "2999-01-01T00:00:00Z"),
+        "ec2 describe-instances@ap-south-1": "i-c\tm7i-flex.large\trunning\tgatekube\t6",
+        "ec2 describe-vpcs@ap-south-1": "vpc-1\t6",
+    }
+    code, out, _ = run(tmp_path, sc)
+    assert code == 0, out
