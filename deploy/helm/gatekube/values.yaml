@@ -39,7 +39,7 @@ api:
     type: ClusterIP
     port: 80
   readinessProbe:
-    httpGet: {path: /healthz, port: http}
+    httpGet: {path: /readyz, port: http}
     periodSeconds: 5
     failureThreshold: 3
   livenessProbe:
