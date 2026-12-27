@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel
@@ -26,6 +27,7 @@ def _default_fns(s: Settings) -> tuple[SearchFn, AskFn]:
     import psycopg
 
     from gatekube.answer.graph import Answerer
+    from gatekube.db.connection import ThreadLocalConnection
     from gatekube.db.store import Store
     from gatekube.llm.client import get_llm_client
     from gatekube.models.loader import get_embedder, get_reranker
@@ -48,7 +50,8 @@ def _default_fns(s: Settings) -> tuple[SearchFn, AskFn]:
         return search(store, emb, rr, query, version, "hybrid_rerank", wide, top_n=top_n)
 
     # A separate connection for the LLM budget/cache so it never waits on a search.
-    llm_conn = psycopg.connect(s.database_url, autocommit=True)
+    # One connection per thread: the API runs handlers in a thread pool.
+    llm_conn = ThreadLocalConnection(lambda: psycopg.connect(s.database_url, autocommit=True))
     answerer = Answerer(s, get_llm_client(s, conn=llm_conn), pool_search)
 
     def ask_fn(question: str, version: str) -> dict:
@@ -96,6 +99,17 @@ def create_app(
 
     app = FastAPI(title="gatekube", lifespan=lifespan)
     app.state.gk = state
+    # Bounds parallel search/LLM work (and so DB connections and memory); extra requests wait.
+    slots = threading.BoundedSemaphore(settings.max_concurrent_requests)
+
+    @contextmanager
+    def work_slot():
+        if not slots.acquire(timeout=settings.queue_timeout_s):
+            raise HTTPException(503, "busy: too many requests in progress, retry shortly")
+        try:
+            yield
+        finally:
+            slots.release()
 
     def _check_version(version: str) -> None:
         if version not in settings.versions:
@@ -117,7 +131,8 @@ def create_app(
         if mode not in MODES:
             raise HTTPException(422, f"unknown mode {mode!r}; valid: {list(MODES)}")
         t0 = time.perf_counter()
-        hits = state["search"](q, version, mode)
+        with work_slot():
+            hits = state["search"](q, version, mode)
         return {
             "version": version,
             "mode": mode,
@@ -134,11 +149,12 @@ def create_app(
         if len(body.question) > settings.max_question_chars:
             raise HTTPException(422, f"question longer than {settings.max_question_chars} chars")
         t0 = time.perf_counter()
-        try:
-            return state["ask"](q, body.version)
-        except Exception:
-            log.exception("POST /ask failed")
-            return _error_body(body.version, t0)
+        with work_slot():  # outside the try: a busy 503 must not become an "error" body
+            try:
+                return state["ask"](q, body.version)
+            except Exception:
+                log.exception("POST /ask failed")
+                return _error_body(body.version, t0)
 
     return app
 

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     rrf_k: int = 60
     rerank_candidates: int = 20
     top_n: int = 5
+    # API: requests doing search/LLM work at once; the rest wait up to queue_timeout_s, then 503.
+    # Small on purpose: CPU models in 512 MB gain nothing from more parallelism.
+    max_concurrent_requests: int = 4
+    queue_timeout_s: float = 30.0
     model_cache_dir: str = ".cache/models"
     model_threads: int | None = None
     data_dir: str = "data/raw"

@@ -121,3 +121,17 @@ def test_keyword_handles_lexemes_with_quotes_and_symbols(seeded):
 
     for q in ["it's", "o'brien's pod", "a:b|c&d", "/usr/bin/kubelet", "k8s.io/api"]:
         assert isinstance(keyword(seeded, q, "v1.38", 5), list)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_parallel_searches_on_one_store(seeded, mode):
+    """Regression: the API serves requests from a thread pool with ONE Store; a single shared
+    psycopg connection broke under parallel requests (500s in the 512 MB bench)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(i):
+        return search(seeded, E, R, f"scale deployment replicas {i}", "v1.38", mode, S)
+
+    with ThreadPoolExecutor(8) as ex:
+        results = list(ex.map(one, range(40)))
+    assert all(r and r[0].section.anchor == "scaling" for r in results)

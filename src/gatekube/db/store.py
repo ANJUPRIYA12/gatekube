@@ -9,6 +9,7 @@ from importlib import resources
 import psycopg
 from pgvector.psycopg import register_vector
 
+from gatekube.db.connection import ThreadLocalConnection
 from gatekube.ingest.fingerprint import fingerprint
 from gatekube.types import Section
 
@@ -34,13 +35,17 @@ class Store:
         self.schema, self.dim = schema, dim
         # autocommit: reads never open a hidden transaction; multi-statement writes use
         # explicit `with conn.transaction()` blocks, which then commit for real.
-        self.conn = psycopg.connect(
-            conninfo, autocommit=True, options=f"-c search_path={schema},public"
-        )
+        # One connection per thread (see db/connection.py) so the API's thread pool is safe.
+        self.conn = ThreadLocalConnection(lambda: self._connect(conninfo, schema))
+
+    @staticmethod
+    def _connect(conninfo: str, schema: str) -> psycopg.Connection:
+        conn = psycopg.connect(conninfo, autocommit=True, options=f"-c search_path={schema},public")
         try:
-            register_vector(self.conn)
+            register_vector(conn)
         except psycopg.ProgrammingError:
             pass  # extension not created yet; migrate() registers it
+        return conn
 
     def close(self) -> None:
         self.conn.close()
@@ -49,7 +54,7 @@ class Store:
         sql = resources.files("gatekube.db").joinpath("schema.sql").read_text()
         with self.conn.transaction():
             self.conn.execute(sql.replace("{dim}", str(int(self.dim))))
-        register_vector(self.conn)
+        register_vector(self.conn.get())
 
     # ---------- writes ----------
 

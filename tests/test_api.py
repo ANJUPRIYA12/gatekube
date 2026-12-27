@@ -122,3 +122,62 @@ def test_ask_end_to_end_with_fake_llm():
     body = c.post("/ask", json={"question": "How do I scale?", "version": "v1.36"}).json()
     assert body["status"] == "answered" and body["llm"] == "fake"
     assert body["citations"][0]["url"].startswith("https://v1-36.docs.kubernetes.io/")
+
+
+def test_concurrency_is_capped_and_requests_queue(monkeypatch):
+    """At most `max_concurrent_requests` searches run at once; the rest wait (no errors)."""
+    import threading
+    import time as _t
+    from concurrent.futures import ThreadPoolExecutor
+
+    from gatekube.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "max_concurrent_requests", 2)
+    lock, running, peak = threading.Lock(), [0], [0]
+
+    def slow_search(query, version, mode):
+        with lock:
+            running[0] += 1
+            peak[0] = max(peak[0], running[0])
+        _t.sleep(0.05)
+        with lock:
+            running[0] -= 1
+        return fake_search(query, version, mode)
+
+    c = TestClient(create_app(search_fn=slow_search, load_models=False))
+    with ThreadPoolExecutor(8) as ex:
+        codes = list(
+            ex.map(
+                lambda i: c.get("/search", params={"q": f"x{i}", "version": "v1.38"}).status_code,
+                range(16),
+            )
+        )
+    assert codes == [200] * 16
+    assert peak[0] <= 2
+
+
+def test_busy_returns_503_after_queue_timeout(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from gatekube.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "max_concurrent_requests", 1)
+    monkeypatch.setattr(get_settings(), "queue_timeout_s", 0.05)
+    release = threading.Event()
+
+    def blocking(query, version, mode):
+        release.wait(2)
+        return fake_search(query, version, mode)
+
+    c = TestClient(create_app(search_fn=blocking, load_models=False))
+    with ThreadPoolExecutor(2) as ex:
+        first = ex.submit(c.get, "/search", params={"q": "a", "version": "v1.38"})
+        import time as _t
+
+        _t.sleep(0.02)
+        second = c.get("/search", params={"q": "b", "version": "v1.38"})
+        release.set()
+        assert first.result().status_code == 200
+    assert second.status_code == 503
+    assert "busy" in second.text
