@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (long Markdown table lines are clearer unwrapped)
 """Turn k6 summaries + container samples into eval/results/load-<date>.{json,md}.
 
 Only copies numbers that k6 and docker measured. Nothing is estimated or filled in.
@@ -49,8 +50,13 @@ def stage_metrics(summary: dict, stage_seconds: int) -> dict:
             "error_rate": round(failed.get("rate", 0.0), 4),
             **{
                 k: (_r(dur.get(src)) if err < 0.5 else None)
-                for k, src in [("p50_ms", "med"), ("p90_ms", "p(90)"), ("p95_ms", "p(95)"),
-                               ("p99_ms", "p(99)"), ("max_ms", "max")]
+                for k, src in [
+                    ("p50_ms", "med"),
+                    ("p90_ms", "p(90)"),
+                    ("p95_ms", "p(95)"),
+                    ("p99_ms", "p(99)"),
+                    ("max_ms", "max"),
+                ]
             },
         }
     return out
@@ -72,7 +78,8 @@ def _md(v):
 
 def git_sha(root: Path) -> str:
     try:
-        return subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+        cmd = ["git", "-C", str(root), "rev-parse", "HEAD"]
+        return subprocess.check_output(cmd, text=True).strip()  # noqa: S603, S607
     except Exception:
         return "unknown"
 
@@ -87,7 +94,10 @@ def to_markdown(doc: dict) -> str:
     m = doc["machine"]
     lines = ["# Load test: GET /search (no AI model involved)", ""]
     if doc.get("label"):
-        lines += [f"> **{doc['label'].upper()}** — {LABEL_NOTES.get(doc['label'], doc['label'])}", ""]
+        lines += [
+            f"> **{doc['label'].upper()}** — {LABEL_NOTES.get(doc['label'], doc['label'])}",
+            "",
+        ]
     lines += [
         f"- Measured at: {doc['measured_at']} (git {doc['git_sha'][:12]})",
         f"- Command: `{doc['command']}`",
@@ -107,7 +117,7 @@ def to_markdown(doc: dict) -> str:
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for mode, stages in doc["metrics"]["search"].items():
-        for st, v in stages.items():
+        for v in stages.values():
             lines.append(
                 f"| {mode} | {v['target_rps']} | {v['achieved_rps']} | {v['completed_requests']} | "
                 f"{v['dropped_iterations']} | {v['error_rate']} | {_md(v['p50_ms'])} | {_md(v['p95_ms'])} | "

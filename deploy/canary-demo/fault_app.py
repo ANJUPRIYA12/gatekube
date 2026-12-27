@@ -25,7 +25,7 @@ class InjectedFault(RuntimeError):
 
 
 def faulty_search(*args, **kwargs):
-    if random.random() < ERROR_RATE:
+    if random.random() < ERROR_RATE:  # noqa: S311 (fault injection, not crypto)
         raise InjectedFault("bad-canary demo: injected failure")
     time.sleep(EXTRA_LATENCY_S)
     return _real_search(*args, **kwargs)
