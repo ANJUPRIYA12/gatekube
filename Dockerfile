@@ -39,7 +39,7 @@ RUN useradd --uid 10001 --create-home app && mkdir /data && chown app /data
 COPY --from=build --chown=app /app /app
 COPY --from=build --chown=app /models /models
 USER app
-ENV PATH=/app/.venv/bin:$PATH HF_HUB_OFFLINE=1
+ENV PATH=/app/.venv/bin:$PATH HF_HUB_OFFLINE=1 MALLOC_ARENA_MAX=2
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s CMD python -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/healthz')" || exit 1
 CMD ["uvicorn", "gatekube.api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

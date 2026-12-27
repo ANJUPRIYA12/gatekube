@@ -9,6 +9,8 @@ from __future__ import annotations
 import dataclasses
 import logging
 
+import psycopg
+
 from gatekube.llm.types import (
     BudgetExhausted,
     LLMClient,
@@ -115,7 +117,12 @@ def get_llm_client(s: Settings, conn=None) -> LLMClient:
         )
         limits = {"demo": s.llm_daily_budget_demo, "tests": s.llm_daily_budget_tests}
         if conn is not None:
-            migrate_llm(conn)
+            try:
+                migrate_llm(conn)
+            except psycopg.OperationalError:
+                # Don't crash start-up when the DB is down; `gatekube index` (the deploy job)
+                # also creates these tables, and requests return 503 until the DB is back.
+                log.warning("database unavailable at start-up; LLM tables not checked")
             ledger, cache = PgBudgetLedger(conn, limits), PgReplyCache(conn)
         else:
             log.warning("no database connection: LLM budget and cache are in memory only")

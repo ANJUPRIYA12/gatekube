@@ -181,3 +181,37 @@ def test_busy_returns_503_after_queue_timeout(monkeypatch):
         assert first.result().status_code == 200
     assert second.status_code == 503
     assert "busy" in second.text
+
+
+def test_database_down_gives_503_not_500():
+    import psycopg
+
+    def down(query, version, mode):
+        raise psycopg.OperationalError("connection refused")
+
+    c = TestClient(create_app(search_fn=down, load_models=False))
+    r = c.get("/search", params={"q": "x", "version": "v1.38"})
+    assert r.status_code == 503
+    assert "database unavailable" in r.text
+    assert c.get("/healthz").status_code == 200  # liveness stays up
+
+
+def test_readyz_reflects_database():
+    import psycopg
+
+    def ok():
+        return None
+
+    def bad():
+        raise psycopg.OperationalError("down")
+
+    assert (
+        TestClient(create_app(search_fn=fake_search, load_models=False, ready_fn=ok))
+        .get("/readyz")
+        .status_code
+        == 200
+    )
+    r = TestClient(create_app(search_fn=fake_search, load_models=False, ready_fn=bad)).get(
+        "/readyz"
+    )
+    assert r.status_code == 503

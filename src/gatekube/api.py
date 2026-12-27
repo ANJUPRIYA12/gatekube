@@ -8,7 +8,9 @@ import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager, contextmanager
 
+import psycopg
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from gatekube.search.retrieve import MODES
@@ -23,7 +25,7 @@ AskFn = Callable[[str, str], dict]
 __all__ = ["AskFn", "SearchFn", "create_app", "hit_json"]
 
 
-def _default_fns(s: Settings) -> tuple[SearchFn, AskFn]:
+def _default_fns(s: Settings) -> tuple[SearchFn, AskFn, Callable[[], None]]:
     import psycopg
 
     from gatekube.answer.graph import Answerer
@@ -57,7 +59,10 @@ def _default_fns(s: Settings) -> tuple[SearchFn, AskFn]:
     def ask_fn(question: str, version: str) -> dict:
         return answerer.ask(question, version, purpose="demo")
 
-    return search_fn, ask_fn
+    def ready_fn() -> None:
+        store.conn.execute("SELECT 1")
+
+    return search_fn, ask_fn, ready_fn
 
 
 class AskBody(BaseModel):
@@ -85,16 +90,18 @@ def create_app(
     search_fn: SearchFn | None = None,
     load_models: bool = True,
     answer_fn: AskFn | None = None,
+    ready_fn: Callable[[], None] | None = None,
 ) -> FastAPI:
     settings = get_settings()
-    state: dict = {"search": search_fn, "ask": answer_fn}
+    state: dict = {"search": search_fn, "ask": answer_fn, "ready": ready_fn}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if load_models and (state["search"] is None or state["ask"] is None):
-            default_search, default_ask = _default_fns(settings)
+            default_search, default_ask, default_ready = _default_fns(settings)
             state["search"] = state["search"] or default_search
             state["ask"] = state["ask"] or default_ask
+            state["ready"] = state["ready"] or default_ready
         yield
 
     app = FastAPI(title="gatekube", lifespan=lifespan)
@@ -120,6 +127,21 @@ def create_app(
     from gatekube.observability import instrument
 
     instrument(app)
+
+    @app.exception_handler(psycopg.OperationalError)
+    async def db_down(request, exc):  # noqa: ARG001
+        log.warning("database unavailable: %s", type(exc).__name__)
+        return JSONResponse({"detail": "database unavailable, retry shortly"}, status_code=503)
+
+    @app.get("/readyz")
+    def readyz() -> dict:
+        """Readiness: the database answers. /healthz is liveness only (process is up)."""
+        try:
+            if state["ready"] is not None:
+                state["ready"]()
+        except psycopg.OperationalError as exc:
+            raise HTTPException(503, "database unavailable") from exc
+        return {"status": "ready"}
 
     @app.get("/healthz")
     def healthz() -> dict:
