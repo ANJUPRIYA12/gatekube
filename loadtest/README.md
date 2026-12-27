@@ -42,7 +42,7 @@ Status: /ask load test **not measured yet** (the recorded-replies mode is part o
 ## Results so far
 
 - [`eval/results/load-2026-12-27-pre-fix.md`](../eval/results/load-2026-12-27-pre-fix.md) — **pre-fix**
-  image. Found two real problems: `hybrid_rerank` was OOM-killed in a 512 MB container as soon as two
-  requests overlapped (0.5 req/s), and `hybrid` returned HTTP 500 on 2.9 % of requests at 20 req/s
+  image. Found two real problems: `hybrid_rerank` was OOM-killed in a 512 MB container at 0.5 req/s
+  (sequential requests peak at ~461 MiB, so overlapping requests are the likely cause), and `hybrid` returned HTTP 500 on 2.9 % of requests at 20 req/s
   (one database connection shared across threads). Not the project's load-test result; re-run
   after the fixes.
