@@ -24,3 +24,18 @@ class Hit:
     section: Section
     score: float
     source: str  # "keyword" | "vector" | "hybrid" | "rerank"
+
+
+def hit_json(h: Hit) -> dict:
+    s = h.section
+    return {
+        "url": s.url,
+        "page_path": s.page_path,
+        "page_title": s.page_title,
+        "heading_path": list(s.heading_path),
+        "anchor": s.anchor,
+        "part": s.part,
+        "text": s.text,
+        "score": round(h.score, 6),
+        "source": h.source,
+    }

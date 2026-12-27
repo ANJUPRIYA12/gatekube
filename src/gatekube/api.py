@@ -1,62 +1,107 @@
-"""HTTP API. Phase 1: /healthz and /search."""
+"""HTTP API: /healthz, /search (phase 1) and POST /ask (phase 2)."""
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query
+from pydantic import BaseModel
 
 from gatekube.search.retrieve import MODES
-from gatekube.settings import get_settings
-from gatekube.types import Hit
+from gatekube.settings import Settings, get_settings
+from gatekube.types import Hit, hit_json
+
+log = logging.getLogger(__name__)
 
 SearchFn = Callable[[str, str, str], list[Hit]]
+AskFn = Callable[[str, str], dict]
+
+__all__ = ["AskFn", "SearchFn", "create_app", "hit_json"]
 
 
-def _default_search_fn() -> SearchFn:
+def _default_fns(s: Settings) -> tuple[SearchFn, AskFn]:
+    import psycopg
+
+    from gatekube.answer.graph import Answerer
     from gatekube.db.store import Store
+    from gatekube.llm.client import get_llm_client
     from gatekube.models.loader import get_embedder, get_reranker
     from gatekube.search.retrieve import search
 
-    s = get_settings()
     store = Store(s.database_url, dim=s.embed_dim)
     emb, rr = get_embedder(), get_reranker()
 
-    def fn(query: str, version: str, mode: str) -> list[Hit]:
+    def search_fn(query: str, version: str, mode: str) -> list[Hit]:
         return search(store, emb, rr, query, version, mode, s)
 
-    return fn
+    def pool_search(query: str, version: str, top_n: int, candidates: int) -> list[Hit]:
+        wide = s.model_copy(
+            update={
+                "keyword_k": max(s.keyword_k, candidates),
+                "vector_k": max(s.vector_k, candidates),
+                "rerank_candidates": candidates,
+            }
+        )
+        return search(store, emb, rr, query, version, "hybrid_rerank", wide, top_n=top_n)
+
+    # A separate connection for the LLM budget/cache so it never waits on a search.
+    llm_conn = psycopg.connect(s.database_url, autocommit=True)
+    answerer = Answerer(s, get_llm_client(s, conn=llm_conn), pool_search)
+
+    def ask_fn(question: str, version: str) -> dict:
+        return answerer.ask(question, version, purpose="demo")
+
+    return search_fn, ask_fn
 
 
-def hit_json(h: Hit) -> dict:
-    s = h.section
+class AskBody(BaseModel):
+    question: str
+    version: str
+
+
+def _error_body(version: str, t0: float) -> dict:
     return {
-        "url": s.url,
-        "page_path": s.page_path,
-        "page_title": s.page_title,
-        "heading_path": list(s.heading_path),
-        "anchor": s.anchor,
-        "part": s.part,
-        "text": s.text,
-        "score": round(h.score, 6),
-        "source": h.source,
+        "status": "error",
+        "version": version,
+        "answer": None,
+        "citations": [],
+        "closest_sections": [],
+        "attempts": 0,
+        "check": {"passed": False, "problems": [{"kind": "error", "detail": "internal error"}]},
+        "usage": {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cached": False},
+        "models": {},
+        "llm": None,
+        "took_ms": round((time.perf_counter() - t0) * 1000, 2),
     }
 
 
-def create_app(search_fn: SearchFn | None = None, load_models: bool = True) -> FastAPI:
+def create_app(
+    search_fn: SearchFn | None = None,
+    load_models: bool = True,
+    answer_fn: AskFn | None = None,
+) -> FastAPI:
     settings = get_settings()
-    state: dict = {"search": search_fn}
+    state: dict = {"search": search_fn, "ask": answer_fn}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if state["search"] is None and load_models:
-            state["search"] = _default_search_fn()
+        if load_models and (state["search"] is None or state["ask"] is None):
+            default_search, default_ask = _default_fns(settings)
+            state["search"] = state["search"] or default_search
+            state["ask"] = state["ask"] or default_ask
         yield
 
     app = FastAPI(title="gatekube", lifespan=lifespan)
     app.state.gk = state
+
+    def _check_version(version: str) -> None:
+        if version not in settings.versions:
+            raise HTTPException(
+                422, f"unknown version {version!r}; valid: {list(settings.versions)}"
+            )
 
     @app.get("/healthz")
     def healthz() -> dict:
@@ -68,10 +113,7 @@ def create_app(search_fn: SearchFn | None = None, load_models: bool = True) -> F
         version: str = Query(...),
         mode: str = Query("hybrid_rerank"),
     ) -> dict:
-        if version not in settings.versions:
-            raise HTTPException(
-                422, f"unknown version {version!r}; valid: {list(settings.versions)}"
-            )
+        _check_version(version)
         if mode not in MODES:
             raise HTTPException(422, f"unknown mode {mode!r}; valid: {list(MODES)}")
         t0 = time.perf_counter()
@@ -82,6 +124,21 @@ def create_app(search_fn: SearchFn | None = None, load_models: bool = True) -> F
             "hits": [hit_json(h) for h in hits],
             "took_ms": round((time.perf_counter() - t0) * 1000, 2),
         }
+
+    @app.post("/ask")
+    def ask(body: AskBody) -> dict:
+        _check_version(body.version)
+        q = body.question.strip()
+        if not q:
+            raise HTTPException(422, "question is empty")
+        if len(body.question) > settings.max_question_chars:
+            raise HTTPException(422, f"question longer than {settings.max_question_chars} chars")
+        t0 = time.perf_counter()
+        try:
+            return state["ask"](q, body.version)
+        except Exception:
+            log.exception("POST /ask failed")
+            return _error_body(body.version, t0)
 
     return app
 

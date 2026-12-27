@@ -46,3 +46,79 @@ def test_search_ok():
 def test_query_too_long_422():
     r = client().get("/search", params={"q": "x" * 2001, "version": "v1.38"})
     assert r.status_code == 422
+
+
+# ---------- POST /ask ----------
+
+
+def fake_ask(question, version):
+    return {
+        "status": "answered",
+        "version": version,
+        "answer": f"A for {question} [1].",
+        "citations": [],
+        "closest_sections": [],
+        "attempts": 1,
+        "check": {"passed": True, "problems": []},
+        "usage": {"calls": 2, "prompt_tokens": 1, "completion_tokens": 1, "cached": False},
+        "models": {"writer": "w", "checker": "c"},
+        "llm": "fake",
+        "took_ms": 1.0,
+    }
+
+
+def ask_client(fn=fake_ask):
+    return TestClient(create_app(search_fn=fake_search, answer_fn=fn, load_models=False))
+
+
+def test_ask_ok():
+    r = ask_client().post("/ask", json={"question": "How to scale?", "version": "v1.37"})
+    assert r.status_code == 200
+    assert r.json()["status"] == "answered" and r.json()["version"] == "v1.37"
+
+
+def test_ask_unknown_version_422():
+    r = ask_client().post("/ask", json={"question": "x", "version": "v9"})
+    assert r.status_code == 422 and "v1.38" in r.text
+
+
+def test_ask_question_validation():
+    c = ask_client()
+    assert c.post("/ask", json={"question": "", "version": "v1.38"}).status_code == 422
+    assert c.post("/ask", json={"question": "   ", "version": "v1.38"}).status_code == 422
+    assert c.post("/ask", json={"question": "x" * 501, "version": "v1.38"}).status_code == 422
+    assert c.post("/ask", json={"version": "v1.38"}).status_code == 422
+
+
+def test_ask_internal_error_is_error_status_without_details():
+    def boom(q, v):
+        raise RuntimeError("secret internals")
+
+    r = ask_client(boom).post("/ask", json={"question": "x", "version": "v1.38"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "error" and body["answer"] is None
+    assert "secret internals" not in r.text
+
+
+def test_ask_end_to_end_with_fake_llm():
+    from gatekube.answer.graph import Answerer
+    from gatekube.llm.fake import FakeLLMClient
+    from gatekube.settings import Settings
+
+    s = Settings(_env_file=None)
+
+    def search4(q, v, n, cand):
+        return [
+            Hit(
+                sec(v, anchor="scale", text="S > Scaling\n\nUse kubectl scale to scale."),
+                1.0,
+                "rerank",
+            )
+        ]
+
+    ans = Answerer(s, FakeLLMClient(), search4)
+    c = ask_client(lambda q, v: ans.ask(q, v, purpose="demo"))
+    body = c.post("/ask", json={"question": "How do I scale?", "version": "v1.36"}).json()
+    assert body["status"] == "answered" and body["llm"] == "fake"
+    assert body["citations"][0]["url"].startswith("https://v1-36.docs.kubernetes.io/")

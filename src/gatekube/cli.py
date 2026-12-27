@@ -125,5 +125,72 @@ def _id_selected(qid: str, spec: str) -> bool:
     return False
 
 
+def _csv(v: str) -> list[str] | None:
+    items = [x.strip() for x in v.split(",") if x.strip()]
+    return items or None
+
+
+@app.command("eval-answers")
+def eval_answers(
+    split: str = typer.Option("dev", help="dev | holdout | all"),
+    ids: str = typer.Option("", help="comma-separated question ids, e.g. q001,q002"),
+    kinds: str = typer.Option("", help="ordinary,version_diff,unanswerable"),
+    limit: int = typer.Option(0, help="run at most N questions (0 = all selected)"),
+    run: str = typer.Option("", help="run name; the same name resumes (default: <split>-<llm>)"),
+    questions_dir: Path = Path("eval/questions"),
+    out: Path = Path("eval/results"),
+) -> None:
+    """Answer test questions, grade them, write eval/results/answer-<run>.json and .md.
+
+    Resumable: finished questions are skipped; a run stops when the daily "tests" budget
+    is used up and continues on the next call with the same --run.
+    """
+    import psycopg
+
+    from gatekube.answer.graph import Answerer
+    from gatekube.eval.answers import evaluate
+    from gatekube.llm.client import get_llm_client
+    from gatekube.models.loader import get_embedder, get_reranker
+    from gatekube.search.retrieve import search
+
+    s = get_settings()
+    store = _store()
+    emb, rr = get_embedder(), get_reranker()
+
+    def pool(q: str, v: str, n: int, cand: int):
+        wide = s.model_copy(
+            update={
+                "keyword_k": max(s.keyword_k, cand),
+                "vector_k": max(s.vector_k, cand),
+                "rerank_candidates": cand,
+            }
+        )
+        return search(store, emb, rr, q, v, "hybrid_rerank", wide, top_n=n)
+
+    llm = get_llm_client(s, conn=psycopg.connect(s.database_url, autocommit=True))
+    answerer = Answerer(s, llm, pool)
+    run_name = run or f"{split}-{llm.source}"
+    out_files = evaluate(
+        questions_dir,
+        out,
+        run=run_name,
+        ask=lambda q, v: answerer.ask(q, v, purpose="tests"),
+        llm=llm.source,
+        settings=s,
+        split=None if split == "all" else split,
+        ids=_csv(ids),
+        kinds=_csv(kinds),
+        limit=limit or None,
+        log=typer.echo,
+    )
+    res = out_files["result"]
+    if llm.source != "groq":
+        typer.echo(f"NOTE: llm={llm.source} -- these are NOT quality results.")
+    typer.echo(json.dumps(res["metrics"], indent=2))
+    if res.get("stopped"):
+        typer.echo(f"stopped: {res['stopped']}; pending {len(res['pending'])} questions")
+    typer.echo(f"saved {out_files['json']} and {out_files['md']}")
+
+
 if __name__ == "__main__":
     app()
